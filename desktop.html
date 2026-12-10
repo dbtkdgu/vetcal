@@ -466,6 +466,40 @@
   <div id="res_kcl" class="drug-result hidden"></div>
   <div class="ph">용량 입력 시 결과 표시</div>
 </div>
+<div class="card drug-card" data-name="KCl mEq/kg/hr kcl 속도 지정 2mEq/ml · 상단 설정속도 연동">
+  <div class="card-head"><span class="card-title">KCl (mEq/kg/hr)</span><span class="card-conc">2mEq/ml · 상단 설정속도 연동</span></div>
+  <div class="card-body">
+                    <div class="input-group mb-3">
+                        <label class="text-indigo-800 font-bold">K⁺ 투여 속도 <span class="text-xs text-gray-500 font-normal ml-1">단위: mEq/kg/hr (최대 0.5)</span></label>
+                        <input type="number" id="kclrDose" class="input-field border-indigo-200 font-semibold" step="0.05" oninput="calcKclRate()">
+                    </div>
+                    <div class="input-group mb-3">
+                        <label class="text-indigo-800 font-bold mb-2">수액 선택 (Base K+ 차감용)</label>
+                        <div class="flex gap-2">
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="kclrFluidType" value="normal" checked class="peer hidden" onchange="calcKclRate()">
+                                <div class="text-center py-2 bg-white border border-indigo-200 rounded-lg peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 font-medium text-sm transition-colors">일반수액 (0)</div>
+                            </label>
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="kclrFluidType" value="hartmann" class="peer hidden" onchange="calcKclRate()">
+                                <div class="text-center py-2 bg-white border border-indigo-200 rounded-lg peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 font-medium text-sm transition-colors">하트만 (4)</div>
+                            </label>
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="kclrFluidType" value="plasmalyte" class="peer hidden" onchange="calcKclRate()">
+                                <div class="text-center py-2 bg-white border border-indigo-200 rounded-lg peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 font-medium text-sm transition-colors">플라주 (5)</div>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="flex-row">
+                        <div class="form-group">
+                            <label class="text-indigo-800 font-bold">총 수액양 (ml)</label>
+                            <input type="number" id="kclrFluidVol" class="input-field border-indigo-200" step="10" oninput="calcKclRate()">
+                        </div>
+                    </div>
+                  </div>
+  <div id="res_kclrate" class="drug-result hidden"></div>
+  <div class="ph">용량 입력 시 결과 표시</div>
+</div>
 <div class="card drug-card" data-name="DKA (당뇨성 케톤산증) dka KCl+포스텐 · 상단 설정속도 연동">
   <div class="card-head"><span class="card-title">DKA (당뇨성 케톤산증)</span><span class="card-conc">KCl+포스텐 · 상단 설정속도 연동</span></div>
   <div class="card-body">
@@ -894,6 +928,55 @@
                     <span class="text-gray-400">* V = 시간당 총 투여량(L), TBW = 체중 × 0.6</span>
                 </div>
             </div>
+            <!-- 고장성 식염수 조제 -->
+            <div class="panel lg:col-span-2 !border-teal-200">
+                <div class="text-[14px] font-extrabold text-teal-800 mb-2">🧪 나트륨 농도 조제 (고장성 식염수 만들기)</div>
+                <div class="input-group">
+                    <label>목표 농도 (% NaCl) <span id="mixTargetMeq" class="text-xs text-teal-700 font-bold ml-1"></span><span class="info-icon" style="width:15px;height:15px;font-size:10px" onclick="document.getElementById('mixUseInfo').classList.toggle('hidden')">?</span></label>
+                    <div id="mixUseInfo" class="hidden mb-2 p-2.5 bg-teal-50 border border-teal-200 rounded-lg text-[11.5px] leading-relaxed text-gray-700">
+                        <b class="text-teal-800">농도별 용도</b> (개·고양이)<br>
+                        · <b>1.8%</b> (Na 308): 경도 고장성. 저나트륨혈증을 천천히 교정할 때 CRI로 사용 — 3%보다 교정 속도 조절이 쉬움<br>
+                        · <b>3%</b> (Na 513): 신경 증상이 있는 저나트륨혈증의 교정, 두개내압 상승·뇌부종에도 사용<br>
+                        · <b>7.2%</b> (Na 1232): 두개내압 상승 — 개 4 ml/kg 1회 IV (만니톨 1 g/kg 대체)<br>
+                        · <b>7.5%</b> (Na 1283): 저혈량성 쇼크 소량 소생 — 3–5 ml/kg를 15분 이상 (≤1 ml/kg/min, 총 8 ml/kg 이하). 고양이는 2–4 ml/kg. 효과가 짧아 등장성 수액을 반드시 이어서 투여<br>
+                        <span class="text-red-700 font-bold">금기·주의:</span> 탈수(간질 탈수), 고나트륨혈증, 심부전·폐수종, 신부전, 지혈 안 된 출혈. 만성 저나트륨혈증에 빠르게 주면 삼투성 탈수초
+                    </div>
+                    <div class="flex gap-1.5 mb-1.5">
+                        <button type="button" class="btn-toggle mix-preset" onclick="setMixTarget(1.8)">1.8%</button>
+                        <button type="button" class="btn-toggle mix-preset active" onclick="setMixTarget(3)">3%</button>
+                        <button type="button" class="btn-toggle mix-preset" onclick="setMixTarget(7.2)">7.2%</button>
+                        <button type="button" class="btn-toggle mix-preset" onclick="setMixTarget(7.5)">7.5%</button>
+                    </div>
+                    <input type="number" id="mixTarget" class="input-field font-bold text-lg" step="0.1" value="3" oninput="calcNaMix()">
+                </div>
+                <div class="flex-row">
+                    <div class="form-group"><label>용액 1 (고농도)</label>
+                        <select id="mixSol1" class="input-field !text-sm" onchange="calcNaMix()"><option value="nacl117" selected>11.7% NaCl (Na 2002)</option>
+<option value="ns">0.9% N/S (Na 154)</option>
+<option value="plasma">플라주 (Na 140)</option>
+<option value="hartmann">하트만 (Na 131)</option>
+<option value="half">하프샐라인 0.45% (Na 77)</option>
+<option value="wfi">주사용수 (Na 0)</option></select></div>
+                    <div class="form-group"><label>용액 2 (희석용)</label>
+                        <select id="mixSol2" class="input-field !text-sm" onchange="calcNaMix()"><option value="nacl117">11.7% NaCl (Na 2002)</option>
+<option value="ns">0.9% N/S (Na 154)</option>
+<option value="plasma">플라주 (Na 140)</option>
+<option value="hartmann">하트만 (Na 131)</option>
+<option value="half">하프샐라인 0.45% (Na 77)</option>
+<option value="wfi" selected>주사용수 (Na 0)</option></select></div>
+                </div>
+                <div class="flex-row">
+                    <div class="form-group"><label>총량 (ml)</label>
+                        <input type="number" id="mixTotal" class="input-field font-bold" step="10" value="100" oninput="calcNaMix()"></div>
+                    <div class="form-group"><label>투여량 (ml/kg) <span class="text-[10px] text-gray-400 font-normal">선택</span></label>
+                        <input type="number" id="mixDoseMlkg" class="input-field" step="0.5" placeholder="예: 4" oninput="calcNaMix()"></div>
+                </div>
+                <div id="naMixResult" class="hidden mt-2 bg-teal-50 p-3 rounded-lg border border-teal-200 text-center"></div>
+                <div class="mt-2 text-[11px] text-gray-500 leading-snug">
+                    계산식: 용액1 ml = 총량 × (목표 − 용액2) ÷ (용액1 − 용액2) · NaCl 1% = 171 mEq/L<br>
+                    투여량(ml/kg)을 넣으면 위의 체중·현재 Na⁺로 투여 Na 양과 예상 혈청 Na⁺ 변화를 같이 계산합니다.
+                </div>
+            </div>
         </div>
     </div>
 
@@ -1187,7 +1270,7 @@
     // 1. 수액 및 약물
     // ==========================================
     let currentFluidSpecies = 'dog';
-    const FLUID_FNS = () => [calcDobutamine, calcDopamine, calcNorepinephrine, calcEpinephrine, calcVasopressin, calcPhenylephrine, calcNitroprusside, calcNicardipine, calcDiltiazem, calcEsmolol, calcLidocaine, calcKcl, calcDka, calcInsulin, calcMgso4, calcCalciumGluconate, calcPhosphorus, calcFurosemide, calcMetoclopramide, calcFamotidineCri, calcCefotaxime, calcHydrocortisone, calctPA];
+    const FLUID_FNS = () => [calcDobutamine, calcDopamine, calcNorepinephrine, calcEpinephrine, calcVasopressin, calcPhenylephrine, calcNitroprusside, calcNicardipine, calcDiltiazem, calcEsmolol, calcLidocaine, calcKcl, calcKclRate, calcDka, calcInsulin, calcMgso4, calcCalciumGluconate, calcPhosphorus, calcFurosemide, calcMetoclopramide, calcFamotidineCri, calcCefotaxime, calcHydrocortisone, calctPA];
 
     function setFluidSpecies(sp) {
         currentFluidSpecies = sp;
@@ -1800,6 +1883,42 @@
         resText.classList.remove('hidden');
     }
 
+    function calcKclRate() {
+        const w = parseFloat(document.getElementById('fluidWeight').value);
+        const dose = parseFloat(document.getElementById('kclrDose').value);      // mEq/kg/hr
+        const fluidVol = parseFloat(document.getElementById('kclrFluidVol').value);
+        const fluidRate = parseFloat(document.getElementById('fluidTargetRate').value);
+        const resText = document.getElementById('res_kclrate');
+        if (!w || !dose || !fluidVol || !fluidRate) { resText.classList.add('hidden'); return; }
+
+        const meqPerHr = dose * w;                       // 시간당 필요 K+ (mEq/hr)
+        const concNeed = meqPerHr / fluidRate;           // 필요한 백 농도 (mEq/ml)
+        const totalMeq = concNeed * fluidVol;            // 백 전체에 있어야 할 K+ (mEq)
+        const fluidType = document.querySelector('input[name="kclrFluidType"]:checked').value;
+        const baseK = fluidType === 'hartmann' ? 4 : fluidType === 'plasmalyte' ? 5 : 0;
+        const baseMeq = baseK * fluidVol / 1000;
+        const addMeq = totalMeq - baseMeq;
+        const kclVol = Math.max(addMeq, 0) / 2;          // KCl 2 mEq/ml
+        const finalFluidVol = fluidVol - kclVol;
+        const bagConcL = Math.max(totalMeq, baseMeq) / fluidVol * 1000;   // mEq/L
+        const actualRate = Math.max(totalMeq, baseMeq) / fluidVol * fluidRate / w;
+
+        let warn = '';
+        if (dose > 0.5) warn += `<div class="mb-2 text-sm text-white bg-red-600 p-2 rounded-lg font-bold">⛔ ${dose} mEq/kg/hr: 최대 0.5 mEq/kg/hr 초과 — 심정지 위험</div>`;
+        if (addMeq < 0) warn += `<div class="mb-2 text-sm text-amber-800 bg-amber-50 border border-amber-200 p-2 rounded-lg font-bold">⚠️ 수액 자체 K⁺만으로 목표 초과 — KCl 추가 불필요 (실제 ${actualRate.toFixed(3)} mEq/kg/hr)</div>`;
+
+        resText.innerHTML = warn + `수액 ${finalFluidVol.toFixed(2)}ml에 KCl <span class="text-pink-600 text-xl font-extrabold mx-1">${kclVol.toFixed(2)}ml</span> 믹스, 속도 ${fluidRate}ml/hr
+        <div class="text-xs text-indigo-700 mt-2 font-normal">
+            [계산식] ${dose} mEq/kg/hr × ${w} kg = ${meqPerHr.toFixed(2)} mEq/hr ÷ ${fluidRate} ml/hr × ${fluidVol} ml = ${totalMeq.toFixed(2)} mEq<br>
+            − 수액 자체 K⁺ ${baseMeq.toFixed(2)} mEq = ${Math.max(addMeq,0).toFixed(2)} mEq ÷ 2 mEq/ml = ${kclVol.toFixed(2)} ml
+        </div>
+        <div class="mt-2 text-sm text-indigo-700 bg-indigo-50 border border-indigo-200 p-2 rounded-lg">
+            🔹 백 K⁺ 농도 ${bagConcL.toFixed(1)} mEq/L · 조제 후 펌프 속도를 바꾸면 mEq/kg/hr도 비례해서 바뀜
+        </div>`;
+        if (finalFluidVol < 0) resText.innerHTML = `<div class="mb-2 text-sm text-white bg-red-600 p-2 rounded-lg font-bold">⛔ 약물량(ml)이 총 수액량보다 많아 조제 불가 — 총 수액량 또는 투여 속도를 늘리세요</div>` + resText.innerHTML;
+        resText.classList.remove('hidden');
+    }
+
     function calcDka() {
         const w = parseFloat(document.getElementById('fluidWeight').value);
         const k = parseFloat(document.getElementById('dkaDose').value);
@@ -2294,6 +2413,7 @@
     }
 
     function calcSodium() {
+        if (typeof calcNaMix === 'function') calcNaMix();
         const w = parseFloat(document.getElementById('naWeight').value);
         const naCurrent = parseFloat(document.getElementById('naCurrent').value);
         const resBox = document.getElementById('naResult');
@@ -2352,6 +2472,85 @@
     }
 
     // ==========================================
+    // 5-2. 나트륨 농도 조제 (고장성 식염수)
+    // ==========================================
+    const NA_SOL = {
+        nacl117:  { name: '11.7% NaCl', na: 2002, osm: 4004 },
+        ns:       { name: '0.9% N/S',   na: 154,  osm: 308 },
+        plasma:   { name: '플라주',      na: 140,  osm: 294 },
+        hartmann: { name: '하트만',      na: 131,  osm: 273 },
+        half:     { name: '하프샐라인',  na: 77,   osm: 154 },
+        wfi:      { name: '주사용수',    na: 0,    osm: 0 }
+    };
+    function setMixTarget(p) {
+        document.getElementById('mixTarget').value = p;
+        calcNaMix();
+    }
+    function calcNaMix() {
+        const pct = parseFloat(document.getElementById('mixTarget').value);
+        const s1 = NA_SOL[document.getElementById('mixSol1').value];
+        const s2 = NA_SOL[document.getElementById('mixSol2').value];
+        const total = parseFloat(document.getElementById('mixTotal').value);
+        const mlkg = parseFloat(document.getElementById('mixDoseMlkg').value);
+        const box = document.getElementById('naMixResult');
+        document.querySelectorAll('.mix-preset').forEach(b => b.classList.toggle('active', parseFloat(b.textContent) === pct));
+        if (!pct || !total) { box.classList.add('hidden'); document.getElementById('mixTargetMeq').textContent = ''; return; }
+
+        const target = pct * 10 / 58.44 * 1000;               // mEq/L
+        document.getElementById('mixTargetMeq').textContent = `= Na ${target.toFixed(0)} mEq/L`;
+        const hi = Math.max(s1.na, s2.na), lo = Math.min(s1.na, s2.na);
+        if (s1.na === s2.na || target > hi + 0.5 || target < lo - 0.5) {
+            box.innerHTML = `<div class="text-sm font-bold text-red-700">⛔ 이 두 용액으로는 ${pct}% (Na ${target.toFixed(0)} mEq/L)를 만들 수 없습니다.<br><span class="text-xs font-semibold">목표는 두 용액 농도(${lo}~${hi} mEq/L) 사이여야 합니다.</span></div>`;
+            box.classList.remove('hidden'); return;
+        }
+        const v1 = total * (target - s2.na) / (s1.na - s2.na);
+        const v2 = total - v1;
+        const osm = (v1 * s1.osm + v2 * s2.osm) / total;
+        const amp = s1 === NA_SOL.nacl117 ? ` <span class="text-xs text-gray-500">(20 ml 앰플 ${(v1 / 20).toFixed(1)}개)</span>` : '';
+
+        let html = `
+            <div class="text-left text-[15px] font-bold text-gray-800 space-y-1">
+                <div class="flex justify-between"><span>${s1.name}</span><span><span class="text-2xl font-extrabold text-pink-600">${v1.toFixed(1)}</span> ml${amp}</span></div>
+                <div class="flex justify-between"><span>+ ${s2.name}</span><span><span class="text-2xl font-extrabold text-blue-600">${v2.toFixed(1)}</span> ml</span></div>
+                <div class="flex justify-between border-t border-teal-200 pt-1 text-sm"><span>= ${pct}% NaCl 총 ${total} ml</span><span>Na ${target.toFixed(0)} mEq/L · 약 ${osm.toFixed(0)} mOsm/L</span></div>
+            </div>`;
+        if (s1 === NA_SOL.nacl117) {
+            const ns = [...new Set([Math.floor(v1 / 20), Math.ceil(v1 / 20)])].filter(n => n >= 1 && n * 20 < total);
+            const lines = ns.map(n => {
+                const realNa = (n * 20 * s1.na + (total - n * 20) * s2.na) / total;
+                return `11.7% NaCl <b>${n * 20} ml</b>(${n}개) + ${s2.name} <b>${(total - n * 20).toFixed(0)} ml</b> → 실제 <b>${(realNa / 171.1).toFixed(2)}%</b> (Na ${realNa.toFixed(0)} mEq/L)`;
+            });
+            if (lines.length) html += `<div class="mt-2 text-xs text-left text-teal-900 bg-white border border-teal-200 p-2 rounded-lg">📦 앰플 단위로 맞추면:<br>${lines.join('<br>')}</div>`;
+        }
+        const notes = [];
+        if (osm < 150) notes.push(['red', `⛔ 삼투압 ${osm.toFixed(0)} mOsm/L — 저장성 용액. 정맥 투여 시 용혈 위험`]);
+        if (pct > 3) notes.push(['amber', `⚠️ ${pct}%: 고농도 — 볼루스(쇼크·두개내압)용. 지속 투여는 중심정맥 권장, 혈관외 누출 주의`]);
+        if ([s1, s2].some(x => x === NA_SOL.plasma || x === NA_SOL.hartmann))
+            notes.push(['gray', 'ℹ️ 플라주·하트만은 K⁺·Ca²⁺·완충제가 들어 있어 Na⁺ 기준으로만 계산했습니다 (최종 액은 순수 NaCl이 아님)']);
+
+        // 투여량 계산 (선택)
+        const w = parseFloat(document.getElementById('naWeight').value);
+        const naCur = parseFloat(document.getElementById('naCurrent').value);
+        if (mlkg && w) {
+            const vol = mlkg * w;
+            const meq = vol * target / 1000;
+            let line = `<div class="mt-2 pt-2 border-t border-teal-200 text-left text-sm font-bold text-teal-900">💉 ${mlkg} ml/kg × ${w} kg = <span class="text-xl text-pink-600">${vol.toFixed(1)}</span> ml (Na ${meq.toFixed(1)} mEq)`;
+            if (naCur) {
+                const V = vol / 1000, tbw = 0.6 * w;
+                const dNa = V * (target - naCur) / (tbw + V);
+                line += `<br><span class="text-indigo-700">예상 혈청 Na⁺ 변화: +${dNa.toFixed(1)} mEq/L → ${(naCur + dNa).toFixed(1)} mEq/L</span>`;
+                if (dNa > 10) notes.push(['red', `⛔ 1회 투여로 Na⁺ +${dNa.toFixed(1)} mEq/L — 만성 저나트륨혈증은 24시간 10–12 mEq/L 이하로 교정 (삼투성 탈수초 위험)`]);
+            }
+            if (vol > total) notes.push(['red', `⛔ 투여량 ${vol.toFixed(1)} ml이 조제량 ${total} ml보다 많습니다`]);
+            html += line + `</div>`;
+        }
+        const cls = { red: 'text-white bg-red-600', amber: 'text-amber-800 bg-amber-50 border border-amber-200', gray: 'text-gray-600 bg-gray-50 border border-gray-200' };
+        html += notes.map(([c, m]) => `<div class="mt-2 text-xs font-bold p-2 rounded-lg text-left ${cls[c]}">${m}</div>`).join('');
+        box.innerHTML = html;
+        box.classList.remove('hidden');
+    }
+
+    // ==========================================
     // 6. 수혈 (3종 동시 표시)
     // ==========================================
     let currentTfBloodSpecies = 'dog';
@@ -2406,7 +2605,7 @@
     buildInjRows();
     buildSzCards();
     renderFeedTables();
-    calcFluid(); calcInj(); calcSz(); calcFeedAll();
+    calcFluid(); calcInj(); calcSz(); calcFeedAll(); calcNaMix();
 </script>
 <script>
 // ===== PPN (부분 정맥영양) 계산기 =====
