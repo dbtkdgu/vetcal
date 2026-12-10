@@ -915,15 +915,17 @@
                 <div id="naFluidRowsContainer" class="flex flex-col gap-2">
                     <!-- 첫번째 수액 기본 입력칸 -->
                     <div class="flex gap-2 items-center na-fluid-row">
-                        <select class="input-field !py-2 !text-sm flex-1 na-fluid-select" onchange="calcSodium()">
+                        <select class="input-field !py-2 !text-sm flex-1 na-fluid-select" onchange="naRowType(this)">
                             <option value="154">0.9% N/S (Na: 154)</option>
                             <option value="131">하트만 (Na: 131)</option>
                             <option value="140">플라주오피 (Na: 140)</option>
                             <option value="77">하프샐라인 (Na: 77)</option>
                             <option value="0">5% DW (Na: 0)</option>
                             <option value="513">3% NaCl (Na: 513)</option>
+                                <option value="custom">고농도 NaCl (% 직접 입력 · 1회 ml)</option>
                         </select>
-                        <input type="number" class="input-field !py-2 !text-sm w-24 na-fluid-rate" placeholder="ml/hr" step="0.1" oninput="calcSodium()">
+                        <input type="number" class="input-field !py-2 !text-sm w-20 na-fluid-pct hidden" placeholder="%" step="0.1" oninput="calcSodium()">
+                            <input type="number" class="input-field !py-2 !text-sm w-24 na-fluid-rate" placeholder="ml/hr" step="0.1" oninput="calcSodium()">
                         <button type="button" class="text-gray-400 hover:text-red-500 font-bold px-2 opacity-50 cursor-not-allowed" disabled>✕</button>
                     </div>
                 </div>
@@ -940,12 +942,13 @@
                      <span class="text-base text-blue-600 font-bold mb-1">mEq/L/hr</span>
                  </div>
                  <div id="naWarning" class="mt-3 text-xs text-red-700 bg-red-100 border border-red-200 p-2 rounded-lg font-bold hidden"></div>
+                    <div id="naBolusInfo" class="hidden mt-3 bg-teal-50 border border-teal-200 p-3 rounded-lg"></div>
             </div>
             
             <div class="mt-4 text-xs text-gray-500 bg-gray-100 p-3 rounded-lg text-center">
                 <strong>[나트륨 교정 공식]</strong><br>
                 ΔNa = V × (Nainfusate − Napatient) ÷ (TBW + V)<br>
-                <span class="text-gray-400">* V = 시간당 총 투여량(L), TBW = 체중의 60% (0.6) 적용</span>
+                <span class="text-gray-400">* V = 시간당 총 투여량(L), TBW = 체중의 60% (0.6) 적용</span><br><span class="text-gray-400">* 고농도 NaCl은 시간당이 아니라 1회 투여 총량(ml)으로 따로 계산</span>
             </div>
 
             <!-- 고장성 식염수 조제 -->
@@ -2782,18 +2785,28 @@
         const row = document.createElement('div');
         row.className = "flex gap-2 items-center na-fluid-row mt-1";
         row.innerHTML = `
-            <select class="input-field !py-2 !text-sm flex-1 na-fluid-select" onchange="calcSodium()">
+            <select class="input-field !py-2 !text-sm flex-1 na-fluid-select" onchange="naRowType(this)">
                 <option value="154">0.9% N/S (Na: 154)</option>
                 <option value="131">하트만 (Na: 131)</option>
                 <option value="140">플라주오피 (Na: 140)</option>
                 <option value="77">하프샐라인 (Na: 77)</option>
                 <option value="0">5% DW (Na: 0)</option>
                 <option value="513">3% NaCl (Na: 513)</option>
+                                <option value="custom">고농도 NaCl (% 직접 입력 · 1회 ml)</option>
             </select>
-            <input type="number" class="input-field !py-2 !text-sm w-24 na-fluid-rate" placeholder="ml/hr" step="0.1" oninput="calcSodium()">
+            <input type="number" class="input-field !py-2 !text-sm w-20 na-fluid-pct hidden" placeholder="%" step="0.1" oninput="calcSodium()">
+                            <input type="number" class="input-field !py-2 !text-sm w-24 na-fluid-rate" placeholder="ml/hr" step="0.1" oninput="calcSodium()">
             <button type="button" class="text-gray-400 hover:text-red-500 font-bold px-2" onclick="this.parentElement.remove(); calcSodium();">✕</button>
         `;
         container.appendChild(row);
+    }
+
+    function naRowType(sel) {
+        const row = sel.closest('.na-fluid-row');
+        const custom = sel.value === 'custom';
+        row.querySelector('.na-fluid-pct').classList.toggle('hidden', !custom);
+        row.querySelector('.na-fluid-rate').placeholder = custom ? '총 ml' : 'ml/hr';
+        calcSodium();
     }
 
     function calcSodium() {
@@ -2809,7 +2822,14 @@
         let totalRate = 0;
         let totalNaAmount = 0;
 
+        let bolusVol = 0, bolusNa = 0;   // 고농도 NaCl 1회 투여 (ml, mEq)
         rows.forEach(row => {
+            if (row.querySelector('.na-fluid-select').value === 'custom') {
+                const pct = parseFloat(row.querySelector('.na-fluid-pct').value) || 0;
+                const ml = parseFloat(row.querySelector('.na-fluid-rate').value) || 0;
+                if (pct > 0 && ml > 0) { bolusVol += ml; bolusNa += pct * 10 / 58.44 * ml; }
+                return;
+            }
             const fluidNa = parseFloat(row.querySelector('.na-fluid-select').value) || 0;
             const rate = parseFloat(row.querySelector('.na-fluid-rate').value) || 0;
             if (rate > 0) {
@@ -2818,15 +2838,37 @@
             }
         });
 
-        if (!w || !naCurrent || totalRate <= 0) {
+        const bolusBox = document.getElementById('naBolusInfo');
+        if (!w || !naCurrent || (totalRate <= 0 && bolusVol <= 0)) {
             resBox.classList.add('hidden');
             if(mixedInfo) mixedInfo.classList.add('hidden');
             return;
         }
+        const tbw = w * 0.6;
 
+        // 고농도 NaCl 1회 투여 효과
+        if (bolusVol > 0) {
+            const Vb = bolusVol / 1000;
+            const cb = bolusNa / Vb;                                  // mEq/L
+            const dB = Vb * (cb - naCurrent) / (tbw + Vb);
+            const bw = dB > 10 ? `<div class="mt-2 text-xs text-white bg-red-600 p-2 rounded-lg font-bold">⛔ 1회 +${dB.toFixed(1)} mEq/L — 만성 저나트륨혈증은 24시간 10–12 mEq/L 이하로 교정 (삼투성 탈수초 위험)</div>` : '';
+            bolusBox.innerHTML = `<div class="text-sm font-bold text-teal-800">고농도 NaCl 1회 투여 (${bolusVol} ml, Na ${bolusNa.toFixed(1)} mEq, ${(cb / 171.1).toFixed(2)}%)</div>
+                <div class="text-2xl font-extrabold text-teal-700 mt-1">${dB >= 0 ? '+' : ''}${dB.toFixed(2)} <span class="text-sm font-bold">mEq/L</span></div>
+                <div class="text-xs text-gray-600 font-semibold">투여 후 예상 Na⁺ ${(naCurrent + dB).toFixed(1)} mEq/L <span class="font-normal">(${bolusVol} ml ÷ 1000 × (${cb.toFixed(0)} − ${naCurrent}) ÷ (${tbw.toFixed(1)} + ${Vb.toFixed(3)}))</span></div>${bw}`;
+            bolusBox.classList.remove('hidden');
+        } else bolusBox.classList.add('hidden');
+
+        // 시간당 수액 부분
+        const hourlyEls = [resText.parentElement, resText.parentElement.previousElementSibling];
+        hourlyEls.forEach(e => e.classList.toggle('hidden', totalRate <= 0));
+        if (totalRate <= 0) {
+            warning.classList.add('hidden');
+            if (mixedInfo) mixedInfo.classList.add('hidden');
+            resBox.classList.remove('hidden');
+            return;
+        }
         const v = totalRate / 1000;
         const infusateNa = totalNaAmount / v;
-        const tbw = w * 0.6;
         
         // 새로운 공식 적용: Delta Na = (V * (infusateNa - naPatient)) / (TBW + V)
         const changePerHour = (v * (infusateNa - naCurrent)) / (tbw + v);
@@ -2835,7 +2877,7 @@
         resText.innerText = `${sign}${changePerHour.toFixed(3)}`;
         
         let mixedFluidsCount = 0;
-        rows.forEach(r => { if(parseFloat(r.querySelector('.na-fluid-rate').value) > 0) mixedFluidsCount++; });
+        rows.forEach(r => { if(r.querySelector('.na-fluid-select').value !== 'custom' && parseFloat(r.querySelector('.na-fluid-rate').value) > 0) mixedFluidsCount++; });
 
         if (mixedInfo) {
             if (mixedFluidsCount > 1) {
@@ -2899,13 +2941,12 @@
                 <div class="flex justify-between border-t border-teal-200 pt-1 text-sm"><span>= ${pct}% NaCl 총 ${total} ml</span><span>Na ${target.toFixed(0)} mEq/L · 약 ${osm.toFixed(0)} mOsm/L</span></div>
             </div>`;
         if (s1 === NA_SOL.nacl117) {
-            const n = Math.max(1, Math.round(v1 / 20));
-            if (n * 20 < total) {
+            const ns = [...new Set([Math.floor(v1 / 20), Math.ceil(v1 / 20)])].filter(n => n >= 1 && n * 20 < total);
+            const lines = ns.map(n => {
                 const realNa = (n * 20 * s1.na + (total - n * 20) * s2.na) / total;
-                html += `<div class="mt-2 text-xs text-left text-teal-900 bg-white border border-teal-200 p-2 rounded-lg">
-                    📦 앰플 단위로 맞추면: 11.7% NaCl <b>${n * 20} ml</b>(${n}개) + ${s2.name} <b>${(total - n * 20).toFixed(0)} ml</b>
-                    → 실제 <b>${(realNa / 171.1).toFixed(2)}%</b> (Na ${realNa.toFixed(0)} mEq/L)</div>`;
-            }
+                return `11.7% NaCl <b>${n * 20} ml</b>(${n}개) + ${s2.name} <b>${(total - n * 20).toFixed(0)} ml</b> → 실제 <b>${(realNa / 171.1).toFixed(2)}%</b> (Na ${realNa.toFixed(0)} mEq/L)`;
+            });
+            if (lines.length) html += `<div class="mt-2 text-xs text-left text-teal-900 bg-white border border-teal-200 p-2 rounded-lg">📦 앰플 단위로 맞추면:<br>${lines.join('<br>')}</div>`;
         }
         const notes = [];
         if (osm < 150) notes.push(['red', `⛔ 삼투압 ${osm.toFixed(0)} mOsm/L — 저장성 용액. 정맥 투여 시 용혈 위험`]);
