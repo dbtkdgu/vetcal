@@ -68,6 +68,15 @@
   .note { font-size: 11px; color: #9ca3af; line-height: 1.5; }
   details summary { cursor: pointer; font-weight: 800; font-size: 13px; color: #c4b5fd; padding: 2px 0; }
   .warn { font-size: 11.5px; color: #fbbf24; font-weight: 700; margin-top: 4px; }
+.rosc-panel { display:none; background:#052e16; border:2px solid #10b981; border-radius:12px; padding:10px; margin-bottom:8px; }
+  .rosc-panel.show { display:block; }
+  .rosc-panel h3 { margin:0 0 6px; font-size:16px; color:#6ee7b7; }
+  .rosc-panel .sec { font-size:12.5px; font-weight:800; color:#a7f3d0; margin:10px 0 4px; border-left:3px solid #10b981; padding-left:6px; }
+  .rosc-panel table td.v { color:#fde68a; }
+  .rosc-panel .ck { font-size:12.5px; line-height:1.6; }
+  .rosc-panel .ck label { display:flex; gap:6px; align-items:flex-start; }
+  .rosc-panel .ck input { margin-top:3px; accent-color:#10b981; }
+  .b-rearrest { width:100%; padding:12px; border:0; border-radius:10px; background:#dc2626; color:#fff; font-weight:900; font-size:15px; margin-top:10px; }
 </style>
 </head>
 <body>
@@ -126,6 +135,14 @@
     <button class="b-reset" id="btnReset">■ 종료</button>
   </div>
 
+  <!-- ROSC 후 관리 -->
+  <div class="rosc-panel" id="roscPanel">
+    <h3>✅ ROSC — 심정지 후 관리 <span id="roscTime" style="font-size:12px;color:#a7f3d0"></span></h3>
+    <div class="note" style="color:#a7f3d0">타이머는 일시정지됐습니다. 맥박이 다시 없어지면 아래 빨간 버튼.</div>
+    <div id="roscBody"></div>
+    <button class="b-rearrest" id="btnRearrest">🔁 재정지 — CPR 재개</button>
+  </div>
+
   <!-- 이벤트 기록 -->
   <div class="panel">
     <div class="lbl">처치 기록 (누르면 시간·사이클과 함께 기록)</div>
@@ -135,7 +152,9 @@
       <button data-ev="아트로핀">💉 아트로핀<small id="evAtro">0.04 mg/kg · 1회</small></button>
       <button data-ev="제세동">⚡ 제세동<small id="evDefib">2–4 J/kg</small></button>
       <button data-ev="길항제">🔄 길항제<small>날록손 등</small></button>
-      <button data-ev="ROSC" class="rosc">✅ ROSC<small>자발순환 회복</small></button>
+      <button data-ev="중탄산나트륨">🧪 중탄산<small id="evBicarb">1 mEq/kg</small></button>
+      <button data-ev="칼슘">💉 칼슘<small id="evCa">0.5–1.5 ml/kg</small></button>
+      <button data-ev="ROSC" class="rosc" style="grid-column: span 2">✅ ROSC<small>자발순환 회복</small></button>
     </div>
     <div class="log" id="log"><div class="note">기록 없음</div></div>
   </div>
@@ -160,6 +179,7 @@
         <b>사이클 사이</b>: 휴지 10초 이내 — 심전도 리듬 확인, 압박자 교대, 맥박 확인은 짧게.<br>
         <b>비충격 리듬(무수축·PEA)</b>: 저용량 에피네프린 0.01 mg/kg IV/IO, 2사이클마다(3–5분). 고용량 에피네프린은 더 이상 권장하지 않음. 바소프레신 0.8 U/kg으로 대체·병용 가능. 아트로핀은 쓰더라도 1회만.<br>
         <b>충격 리듬(VF·무맥 VT)</b>: 이상성 제세동기 권장. 휴지 때 1회 쇼크 후 즉시 2분 압박 재개. 첫 쇼크 실패 시 다음 쇼크는 에너지 2배. 계속 실패하면 바소프레신(없으면 에피네프린), 에스몰롤, 리도카인(개)·아미오다론(고양이) 고려.<br>
+        <b>중탄산나트륨</b>: 일상 투여 금지. CPR &gt;15분(약 7사이클)이면서 pH &lt;7.0 또는 고칼륨일 때 1 mEq/kg 고려 — 환기가 충분해야 함.<br>
         <b>EtCO₂</b>: 압박 중 연속 측정, <b>18 mmHg 이상</b> 유지되도록 압박 최적화 (미달 시 압박 깊이·속도·이완 점검, 압박자 교대). 삽관 직후 파형이 있고 ≥12 mmHg면 기관 내 위치 가능성 높음 — 0이거나 &lt;5 mmHg면 식도 삽관 의심, 재확인. 갑자기 크게 오르면 ROSC 의심(맥박 확인은 사이클 끝에).
       </div>
     </details>
@@ -245,9 +265,14 @@
     $('stage').className = 'stage comp';
     $('phase').textContent = `흉부 압박 · ${S.aw === 'intub' ? '환기 10회/분' : '30:2'}`;
     const epiNow = S.epi && run.cycle % 2 === 1;
-    const msg = epiNow ? `💉 이번 사이클: 에피네프린 투여 (${epiText()})` : '';
-    $('banner').textContent = msg; $('banner').classList.toggle('show', !!msg);
-    say(run.cycle === 1 ? '압박 시작' : (epiNow ? '압박 재개. 에피네프린 투여' : '압박 재개'));
+    const bicarbNow = run.cycle === 7;   // 약 15분 경과 (2분×7 + 휴지)
+    const msgs = [];
+    if (epiNow) msgs.push(`💉 이번 사이클: 에피네프린 투여 (${epiText()})`);
+    if (bicarbNow) msgs.push(`🧪 CPR 약 15분 — 중탄산나트륨 고려 (${bicarbText()}) · pH &lt;7.0·환기 충분 확인, 에피·칼슘과 라인 분리`);
+    const msg = msgs.join('<br>');
+    $('banner').innerHTML = msg; $('banner').classList.toggle('show', !!msg);
+    say(run.cycle === 1 ? '압박 시작' : ('압박 재개' + (epiNow ? '. 에피네프린 투여' : '') + (bicarbNow ? '. 중탄산나트륨 고려' : '')));
+    if (bicarbNow) addLog('15분 경과 — 중탄산나트륨 고려 시점');
     addLog(`사이클 ${run.cycle} 시작`, true);
   }
   function startPause(t) {
@@ -373,10 +398,14 @@
   }
   document.querySelectorAll('.ev button').forEach(b => b.onclick = () => {
     const name = b.dataset.ev;
-    const dose = { '에피네프린': epiText(), '바소프레신': vasoText(), '아트로핀': atroText(), '제세동': defibText() }[name] || '';
+    const dose = { '에피네프린': epiText(), '바소프레신': vasoText(), '아트로핀': atroText(), '제세동': defibText(), '중탄산나트륨': bicarbText(), '칼슘': W() ? `10% ${(W() * 0.5).toFixed(1)}–${(W() * 1.5).toFixed(1)} ml` : '' }[name] || '';
     addLog(`${name}${dose ? ' — ' + dose : ''}`, name === 'ROSC');
     b.style.borderColor = '#a78bfa'; setTimeout(() => b.style.borderColor = '', 400);
-    if (name === 'ROSC') say('자발순환 회복 기록');
+    if (name === 'ROSC') {
+      if (run.state === 'run') $('btnStart').click();   // 타이머 일시정지
+      setTimeout(() => say('자발순환 회복. 심정지 후 관리'), 400);
+      showRosc();
+    }
   });
 
   // ----- 약물 -----
@@ -385,13 +414,17 @@
   function epiText() { const w = W(); return w ? `${f2(w * 0.01)} mg = 1 mg/ml ${f2(w * 0.01)} ml` : '0.01 mg/kg'; }
   function vasoText() { const w = W(); return w ? `${(w * 0.8).toFixed(1)} U = 20 U/ml ${f2(w * 0.8 / 20)} ml` : '0.8 U/kg'; }
   function atroText() { const w = W(); return w ? `${f2(w * 0.04)} mg = 0.5 mg/ml ${f2(w * 0.04 / 0.5)} ml` : '0.04 mg/kg'; }
+  function bicarbText() { const w = W(); return w ? `8.4% ${w.toFixed(1)} ml (1 mEq/kg)` : '8.4% 1 ml/kg'; }
   function defibText() { const w = W(); return w ? `이상성 ${Math.round(w * 2)}–${Math.round(w * 4)} J` : '2–4 J/kg'; }
   function drugs() {
     const w = W();
+    if ($('roscPanel') && $('roscPanel').classList.contains('show')) renderRosc();
     $('evEpi').textContent = w ? `${f2(w * 0.01)} ml` : '0.01 mg/kg';
     $('evVaso').textContent = w ? `${f2(w * 0.8 / 20)} ml` : '0.8 U/kg';
     $('evAtro').textContent = w ? `${f2(w * 0.04 / 0.5)} ml · 1회` : '0.04 mg/kg · 1회';
     $('evDefib').textContent = w ? `${Math.round(w * 2)}–${Math.round(w * 4)} J` : '2–4 J/kg';
+    $('evBicarb').textContent = w ? `${w.toFixed(1)} ml` : '1 mEq/kg';
+    $('evCa').textContent = w ? `${(w * 0.5).toFixed(1)}–${(w * 1.5).toFixed(1)} ml` : '0.5–1.5 ml/kg';
     if (!w) { $('drugTable').innerHTML = '체중을 입력하세요.'; return; }
     const r = (n, d, c, v) => `<tr><td>${n}<div class="note">${d} · ${c}</div></td><td class="v">${v}</td></tr>`;
     $('drugTable').innerHTML = `<table>
@@ -407,12 +440,76 @@
       ${r(`아미오다론 ${S.sp === 'cat' ? '✅ 고양이 권장' : '(개는 리도카인 우선)'}`, '5 mg/kg IV/IO 천천히 · 저혈압·아나필락시스양 반응 주의', '50 mg/ml', `${f2(w * 5 / 50)} ml`)}
       ${r('에스몰롤 (개·고양이)', '0.5 mg/kg IV/IO 3–5분에 걸쳐 → 50 μg/kg/min CRI', '10 mg/ml', `${f2(w * 0.5 / 10)} ml`)}
       ${r('└ 에스몰롤 CRI 50 μg/kg/min', '원액 그대로 시린지 펌프', '10 mg/ml', `${(w * 50 * 60 / 10000).toFixed(2)} ml/hr`)}
+      <tr><td colspan="2" style="color:#fbbf24;font-weight:800;padding-top:8px">🧪 장시간 CPR · 전해질</td></tr>
+      ${r('중탄산나트륨 (8.4%)', 'CPR &gt;15분(약 7사이클) + pH &lt;7.0 또는 고칼륨 · 1 mEq/kg 천천히 · 환기 충분, 에피·칼슘과 라인 분리, 반복 전 혈액가스', '1 mEq/ml', `${w.toFixed(1)} ml`)}
+      ${r('칼슘글루코네이트 10%', '일상 투여 금지 — 고칼륨이 정지 원인이거나 저칼슘 확인 시만 · 0.5–1.5 ml/kg, CPR 중엔 2–5분에 걸쳐 (ROSC 후엔 10–20분, ECG 보며) · 중탄산과 라인 분리', '100 mg/ml', `${(w * 0.5).toFixed(1)}–${(w * 1.5).toFixed(1)} ml`)}
       ${r('날록손', '0.04 mg/kg, 오피오이드 길항', '0.4 mg/ml', `${f2(w * 0.04 / 0.4)} ml`)}
       ${r('아티파메졸', '0.1 mg/kg, α2 작용제 길항', '5 mg/ml', `${f2(w * 0.1 / 5)} ml`)}
       ${r('플루마제닐', '0.01 mg/kg, 벤조디아제핀 길항', '0.1 mg/ml', `${f2(w * 0.01 / 0.1)} ml`)}
     </table>
     <div class="warn">⚠️ 농도는 일반적인 제품 기준입니다 — 병원 약품 라벨로 확인하세요.</div>`;
   }
+
+  // ----- ROSC 후 관리 -----
+  function renderRosc() {
+    const w = W(), cat = S.sp === 'cat';
+    const m = (perKg, unit = 'ml', d = 1) => w ? `${(perKg * w).toFixed(d)} ${unit}` : `${perKg} ${unit}/kg`;
+    const rng = (a, b, unit = 'ml', d = 1) => w ? `${(a * w).toFixed(d)}–${(b * w).toFixed(d)} ${unit}` : `${a}–${b} ${unit}/kg`;
+    const r = (n, d, v) => `<tr><td>${n}<div class="note">${d}</div></td><td class="v">${v}</td></tr>`;
+    const ck = items => `<div class="ck">${items.map(t => `<label><input type="checkbox"><span>${t}</span></label>`).join('')}</div>`;
+    // 30 ml 시린지에서 1 ml/hr = 기준 용량이 되도록 조제
+    const mix = (doseUg, concMg) => w ? (doseUg * w * 60 * 30 / (1000 * concMg)).toFixed(2) : null;
+    const neMl = mix(0.1, 1), dbMl = mix(5, 50);
+    $('roscBody').innerHTML = `
+      ${w ? '' : '<div class="warn">체중을 입력하면 ml로 계산됩니다 (위 체중 칸).</div>'}
+      <div class="sec">① 호흡 — 목표 확인</div>
+      ${ck([
+        'SpO₂ <b>94–98%</b> (PaO₂ 80–100) — 98% 넘으면 FiO₂ 낮추기',
+        `PaCO₂ <b>${cat ? '26–36' : '32–43'} mmHg</b> (EtCO₂ ≈ PaCO₂ − 5 → 약 ${cat ? '21–31' : '27–38'}) — 과환기 금지`,
+        `자발호흡 없으면 IPPV 유지: 1회 호흡량 ${w ? (10 * w).toFixed(0) + ' ml' : '10 ml/kg'}, 10–20회/분`
+      ])}
+      <div class="sec">② 혈압·관류 — 목표 SAP 100–200 / MAP 80–120</div>
+      <table>
+        ${r('저혈량 → 등장성 수액 볼루스', cat ? '고양이 5–10 ml/kg, 15분' : '개 10–20 ml/kg, 15분 — 반응 보며 반복', cat ? rng(5, 10) : rng(10, 20))}
+        ${r('혈관확장 → 노르에피네프린', `0.1–1 μg/kg/min · ${neMl ? `<b>30 ml 시린지에 ${neMl} ml</b> + 수액 → 1 ml/hr = 0.1 μg/kg/min` : '1 mg/ml'}`, '1 ml/hr 시작')}
+        ${r('수축력 저하 → 도부타민', `5–15 μg/kg/min · ${dbMl ? `<b>30 ml 시린지에 ${dbMl} ml</b> + 수액 → 1 ml/hr = 5 μg/kg/min` : '50 mg/ml'}`, '1 ml/hr 시작')}
+      </table>
+      ${ck(['젖산 &lt;2.5 mmol/L, ScvO₂ ≥70%', 'PCV &lt;25%면 수혈 고려 (계산기 수혈 탭)', '소변량 ≥1–2 ml/kg/hr' + (w ? ` (≥${w.toFixed(1)}–${(2 * w).toFixed(1)} ml/hr)` : ''), '통증 조절 — 통증도 혈압·산소 소모를 올림', '에피네프린 추가 투여 중단'])}
+      <div class="sec">③ 원인 교정 — 검사 결과에 따라</div>
+      <table>
+        ${r('저혈당', '50% 포도당 0.5–1 ml/kg (0.25–0.5 g/kg), 1:2–1:4 희석 IV', rng(0.5, 1))}
+        ${r('고칼륨 · 저칼슘', '10% 칼슘글루코네이트 0.5–1.5 ml/kg, 10–20분 ECG 보며', rng(0.5, 1.5))}
+        ${r('고칼륨 (지속)', '레귤러 인슐린 0.2–0.5 U/kg IV + 포도당 2 g/U (50% 4 ml/U)', rng(0.2, 0.5, 'U'))}
+        ${r('저마그네슘 · VT', '10% MgSO₄ 0.15–0.3 mEq/kg (0.8 mEq/ml), 10–15분', rng(0.19, 0.38, 'ml', 2))}
+        ${r('심한 대사성 산증', 'CPR >10–15분 또는 pH &lt;7.0일 때만 · 8.4% NaHCO₃ 1 mEq/kg 천천히, 환기 충분해야', m(1))}
+        ${r(cat ? '맥박 있는 VT (고양이)' : '맥박 있는 VT (개)', cat ? '리도카인 0.25–0.5 mg/kg 아주 천천히 (20 mg/ml) — 또는 에스몰롤·아미오다론' : '리도카인 2 mg/kg 30–60초, 총 8 mg/kg까지 (20 mg/ml)', cat ? rng(0.0125, 0.025, 'ml', 2) : m(0.1, 'ml', 2))}
+        ${r('마취·진정제 원인', '날록손 0.04 mg/kg · 아티파메졸 0.1 mg/kg · 플루마제닐 0.01 mg/kg', '약물표 참고')}
+      </table>
+      ${ck(['혈액가스·젖산·전해질(K·iCa·Mg)·혈당·PCV/TS 재검', '긴장성 기흉·심낭삼출·출혈 등 기계적 원인 확인 (POCUS)'])}
+      <div class="sec">④ 뇌 보호</div>
+      <table>
+        ${r('두개내압 상승 의심 — 만니톨', '20% 만니톨 0.5–1 g/kg = 2.5–5 ml/kg, 15–20분', rng(2.5, 5))}
+        ${r('또는 고장성 식염수', cat ? '7.2–7.5% 2–4 ml/kg (고양이), 10–15분' : '7.2–7.5% 4 ml/kg (개), 10–15분', cat ? rng(2, 4) : m(4))}
+      </table>
+      ${ck(['저절로 생긴 경도 저체온(32–34 °C)은 유지 — 재가온은 <b>시간당 0.25–0.5 °C</b>로 천천히, 고체온 금지', '머리 15–30° 거상, 경정맥 압박 피하기', '발작 시 미다졸람/레베티라세탐 (계산기 발작 약물 탭)', '혈당 정상 유지'])}
+      <div class="sec">⑤ 모니터링 (24–48시간)</div>
+      ${ck(['연속 ECG · 혈압 · SpO₂/EtCO₂ · 체온', '제세동기 패드 유지 — 재정지는 대부분 수 시간 이내', '신경학적 평가 반복 (의식·동공·뇌간 반사)'])}
+      <div class="warn">⚠️ 용량은 일반 문헌 기준입니다 — 환자 상태와 병원 제품 농도로 확인하세요. 목표값: 2012 RECOVER 심정지 후 관리 알고리즘.</div>`;
+  }
+  function showRosc() {
+    renderRosc();
+    $('roscTime').textContent = `(${stamp()} · 사이클 ${run.cycle})`;
+    $('roscPanel').classList.add('show');
+    setTimeout(() => { $('phase').textContent = '✅ ROSC — 맥박 확인됨'; $('banner').textContent = '아래 심정지 후 관리 체크리스트 확인'; $('banner').classList.add('show'); $('stage').className = 'stage'; }, 100);
+    $('roscPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $('btnRearrest').onclick = () => {
+    $('roscPanel').classList.remove('show');
+    addLog('재정지 — CPR 재개', true);
+    if (run.state === 'paused') $('btnStart').click();
+    else if (run.state === 'idle') $('btnStart').click();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
   $('wt').addEventListener('input', () => { drugs(); if (run.state !== 'idle' && W()) $('drugDet').open = true; });
   drugs();
 })();
