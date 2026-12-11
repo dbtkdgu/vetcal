@@ -160,7 +160,7 @@
         <b>사이클 사이</b>: 휴지 10초 이내 — 심전도 리듬 확인, 압박자 교대, 맥박 확인은 짧게.<br>
         <b>비충격 리듬(무수축·PEA)</b>: 저용량 에피네프린 0.01 mg/kg IV/IO, 2사이클마다(3–5분). 고용량 에피네프린은 더 이상 권장하지 않음. 바소프레신 0.8 U/kg으로 대체·병용 가능. 아트로핀은 쓰더라도 1회만.<br>
         <b>충격 리듬(VF·무맥 VT)</b>: 이상성 제세동기 권장. 휴지 때 1회 쇼크 후 즉시 2분 압박 재개. 첫 쇼크 실패 시 다음 쇼크는 에너지 2배. 계속 실패하면 바소프레신(없으면 에피네프린), 에스몰롤, 리도카인(개)·아미오다론(고양이) 고려.<br>
-        <b>모니터링</b>: EtCO₂ &lt;15 mmHg면 압박 질 점검, 갑자기 상승하면 ROSC 의심.
+        <b>EtCO₂</b>: 압박 중 연속 측정, <b>18 mmHg 이상</b> 유지되도록 압박 최적화 (미달 시 압박 깊이·속도·이완 점검, 압박자 교대). 삽관 직후 파형이 있고 ≥12 mmHg면 기관 내 위치 가능성 높음 — 0이거나 &lt;5 mmHg면 식도 삽관 의심, 재확인. 갑자기 크게 오르면 ROSC 의심(맥박 확인은 사이클 끝에).
       </div>
     </details>
   </div>
@@ -241,7 +241,7 @@
 
   function startComp(t) {
     run.phase = 'comp'; run.cycle += 1; run.ccount = 0; run.n30 = 0; run.warned10 = false;
-    run.phaseEnd = t + CYCLE; run.nextBeat = t; run.nextBreath = t + BREATH_INT;
+    run.phaseEnd = t + CYCLE; run.nextBeat = t;
     $('stage').className = 'stage comp';
     $('phase').textContent = `흉부 압박 · ${S.aw === 'intub' ? '환기 10회/분' : '30:2'}`;
     const epiNow = S.epi && run.cycle % 2 === 1;
@@ -253,7 +253,7 @@
   function startPause(t) {
     run.phase = 'pause'; run.phaseEnd = t + S.pauseSec; run.cd = new Set();
     $('stage').className = 'stage pause';
-    $('phase').textContent = '⏸ 압박 중지 — 리듬 확인 · 압박자 교대';
+    $('phase').textContent = S.aw === 'intub' ? '⏸ 압박 중지 — 리듬 확인 · 압박자 교대 (환기는 계속)' : '⏸ 압박 중지 — 리듬 확인 · 압박자 교대';
     $('banner').textContent = '심전도 리듬 확인 → 충격 리듬이면 제세동'; $('banner').classList.add('show');
     beepHi(t); beepHi(t + 0.3);
     say('압박 중지. 리듬 확인. 압박자 교대');
@@ -262,6 +262,13 @@
   function schedule() {
     if (run.state !== 'run') return;
     const now = ctx.currentTime, ahead = now + 0.12;
+    // 삽관: 환기는 압박·리듬확인과 상관없이 6초마다 계속 (사이클 경계에서도 끊기지 않음)
+    if (S.aw === 'intub') {
+      while (run.nextBreath < ahead) {
+        breathTone(run.nextBreath); run.vis.push([run.nextBreath, 'breath']);
+        run.nextBreath += BREATH_INT;
+      }
+    }
     if (run.phase === 'comp') {
       const spb = 60 / S.rate;
       while (run.nextBeat < ahead && run.nextBeat < run.phaseEnd - 0.01) {
@@ -275,12 +282,6 @@
             run.vis.push([b1, 'breath'], [b2, 'breath']);
             run.nextBeat = b2 + 1.3; run.n30 = 0;
           }
-        }
-      }
-      if (S.aw === 'intub') {
-        while (run.nextBreath < ahead && run.nextBreath < run.phaseEnd - 0.5) {
-          breathTone(run.nextBreath); run.vis.push([run.nextBreath, 'breath']);
-          run.nextBreath += BREATH_INT;
         }
       }
       if (!run.warned10 && now >= run.phaseEnd - 10) { run.warned10 = true; say('10초 후 리듬 확인'); }
@@ -316,7 +317,7 @@
     if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
     if (run.state === 'idle') {
       await ctx.resume();
-      run.state = 'run'; run.cycle = 0; run.start = ctx.currentTime + 0.15; run.vis = [];
+      run.state = 'run'; run.cycle = 0; run.start = ctx.currentTime + 0.15; run.vis = []; run.nextBreath = run.start;
       document.querySelectorAll('#setup .cfg').forEach(e => e.style.display = 'none');
       $('log').innerHTML = ''; addLog('CPR 시작', true);
       startComp(run.start);
