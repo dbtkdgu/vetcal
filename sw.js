@@ -1,27 +1,25 @@
 // 수의계산기 서비스 워커 — 오프라인 사용 + 약한 신호 대응
 // 동작: 최신 파일을 먼저 시도 → 3초 안에 응답 없으면 저장된 버전으로 즉시 열기
 //       (늦게 도착한 최신 파일은 뒤에서 저장 → 다음 실행 때 반영)
-const CACHE = 'vetcalc-v4';
+const CACHE = 'vetcalc-v5';
 const TIMEOUT_MS = 3000;
 const APP_SHELL = [
   './',
   './index.html',
   './cpr.html',
+  './desktop.html',
+  './anti.html',
+  './onco.html',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png'
 ];
-const TAILWIND = 'https://cdn.tailwindcss.com';
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     await cache.addAll(APP_SHELL);
-    try {
-      const res = await fetch(TAILWIND, { mode: 'no-cors' });
-      await cache.put(TAILWIND, res);
-    } catch (_) {}
     self.skipWaiting();
   })());
 });
