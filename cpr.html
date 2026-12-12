@@ -77,6 +77,21 @@
   .rosc-panel .ck label { display:flex; gap:6px; align-items:flex-start; }
   .rosc-panel .ck input { margin-top:3px; accent-color:#10b981; }
   .b-rearrest { width:100%; padding:12px; border:0; border-radius:10px; background:#dc2626; color:#fff; font-weight:900; font-size:15px; margin-top:10px; }
+.rg { display:none; margin-top:8px; text-align:left; }
+  .rg.show { display:block; }
+  .rg-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .rg-col { border-radius:10px; padding:6px; }
+  .rg-col.sh { background:#450a0a; border:1px solid #ef4444; }
+  .rg-col.ns { background:#172554; border:1px solid #3b82f6; }
+  .rg-h { font-size:13px; font-weight:900; margin-bottom:2px; }
+  .rg-act { font-size:11.5px; font-weight:800; margin-bottom:4px; }
+  .rg-item { margin-top:4px; }
+  .rg-item .lb { font-size:11px; font-weight:800; color:#e5e7eb; }
+  .rg-item .lb span { font-weight:600; color:#9ca3af; }
+  .ecg { width:100%; height:40px; display:block; background:#0b1a10; border-radius:4px;
+         background-image: linear-gradient(#14301c 1px, transparent 1px), linear-gradient(90deg, #14301c 1px, transparent 1px);
+         background-size: 8px 8px; }
+  .ecg path { fill:none; stroke:#4ade80; stroke-width:1.6; stroke-linejoin:round; }
 </style>
 </head>
 <body>
@@ -127,6 +142,22 @@
     </div>
     <div class="banner" id="banner"></div>
     <div id="wlStat" style="font-size:11.5px;font-weight:700;margin-top:6px;color:#9ca3af"></div>
+    <div class="rg" id="rhythmGuide">
+      <div class="rg-grid">
+        <div class="rg-col sh">
+          <div class="rg-h" style="color:#fca5a5">⚡ Shockable</div>
+          <div class="rg-act" style="color:#fecaca">→ 제세동 1회 후 즉시 압박</div>
+          <div class="rg-item"><div class="lb">VF <span>심실세동 · 기준선 없이 불규칙하게 떨림</span></div><svg class="ecg" viewBox="0 0 200 40" preserveAspectRatio="none"><path id="ecgVF"/></svg></div>
+          <div class="rg-item"><div class="lb">무맥 VT <span>넓고 빠른 QRS 반복 · 맥박 없음</span></div><svg class="ecg" viewBox="0 0 200 40" preserveAspectRatio="none"><path id="ecgVT"/></svg></div>
+        </div>
+        <div class="rg-col ns">
+          <div class="rg-h" style="color:#93c5fd">Non-shockable</div>
+          <div class="rg-act" style="color:#bfdbfe">→ 압박 계속 · 에피네프린</div>
+          <div class="rg-item"><div class="lb">무수축 <span>거의 평평 · 리드·게인 확인</span></div><svg class="ecg" viewBox="0 0 200 40" preserveAspectRatio="none"><path id="ecgAsys"/></svg></div>
+          <div class="rg-item"><div class="lb">PEA <span>정상 같은 파형 · 맥박 없음</span></div><svg class="ecg" viewBox="0 0 200 40" preserveAspectRatio="none"><path id="ecgPEA"/></svg></div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div class="ctrl">
@@ -175,10 +206,10 @@
         <b>압박</b>: 100–120회/분, 흉곽 폭의 1/3–1/2 깊이, 매번 완전히 이완. 2분 사이클 동안 중단 없이.<br>
         · 고양이·소형견(약 7 kg 미만): 한 손 감싸기(원주) 압박 또는 흉골 위 심장 직접 압박<br>
         · 중·대형견 흉곽이 둥근 경우: 흉곽 가장 넓은 곳 / 술통형(불독 등): 바로 눕혀 흉골 압박<br>
-        <b>환기</b>: 삽관 시 10회/분, 흡기 1초, 1회 호흡량 약 10 ml/kg — 압박을 멈추지 않음. 비삽관 시 30회 압박 후 2회 환기 (백-마스크 우선, 마우스-투-스나우트는 차선).<br>
+        <b>환기</b>: 삽관 시 10회/분, 흡기 1초 (환기음이 나는 1초 동안 백을 누름), 1회 호흡량 약 10 ml/kg — 흉곽이 보통 숨처럼 올라오면 멈춤 — 압박을 멈추지 않음. 비삽관 시 30회 압박 후 2회 환기 (백-마스크 우선, 마우스-투-스나우트는 차선).<br>
         <b>사이클 사이</b>: 휴지 10초 이내 — 심전도 리듬 확인, 압박자 교대, 맥박 확인은 짧게.<br>
-        <b>비충격 리듬(무수축·PEA)</b>: 저용량 에피네프린 0.01 mg/kg IV/IO, 2사이클마다(3–5분). 고용량 에피네프린은 더 이상 권장하지 않음. 바소프레신 0.8 U/kg으로 대체·병용 가능. 아트로핀은 쓰더라도 1회만.<br>
-        <b>충격 리듬(VF·무맥 VT)</b>: 이상성 제세동기 권장. 휴지 때 1회 쇼크 후 즉시 2분 압박 재개. 첫 쇼크 실패 시 다음 쇼크는 에너지 2배. 계속 실패하면 바소프레신(없으면 에피네프린), 에스몰롤, 리도카인(개)·아미오다론(고양이) 고려.<br>
+        <b>Non-shockable 리듬(무수축·PEA)</b>: 저용량 에피네프린 0.01 mg/kg IV/IO, 2사이클마다(3–5분). 고용량 에피네프린은 더 이상 권장하지 않음. 바소프레신 0.8 U/kg으로 대체·병용 가능. 아트로핀은 쓰더라도 1회만.<br>
+        <b>Shockable 리듬(VF·무맥 VT)</b>: 이상성 제세동기 권장. 휴지 때 1회 쇼크 후 즉시 2분 압박 재개. 첫 쇼크 실패 시 다음 쇼크는 에너지 2배. 계속 실패하면 바소프레신(없으면 에피네프린), 에스몰롤, 리도카인(개)·아미오다론(고양이) 고려.<br>
         <b>중탄산나트륨</b>: 일상 투여 금지. CPR &gt;15분(약 7사이클)이면서 pH &lt;7.0 또는 고칼륨일 때 1 mEq/kg 고려 — 환기가 충분해야 함.<br>
         <b>EtCO₂</b>: 압박 중 연속 측정, <b>18 mmHg 이상</b> 유지되도록 압박 최적화 (미달 시 압박 깊이·속도·이완 점검, 압박자 교대). 삽관 직후 파형이 있고 ≥12 mmHg면 기관 내 위치 가능성 높음 — 0이거나 &lt;5 mmHg면 식도 삽관 의심, 재확인. 갑자기 크게 오르면 ROSC 의심(맥박 확인은 사이클 끝에).
       </div>
@@ -221,7 +252,19 @@
     o.start(t); o.stop(t + dur + 0.02);
   }
   const click = t => tone(t, 1250, 0.05, 0.4, 'square');
-  const breathTone = t => { tone(t, 520, 0.9, 0.3, 'sine'); tone(t, 780, 0.9, 0.12, 'sine'); };
+  // 환기음: 1초 동안 일정한 크기로 유지 → "누르는 시간 = 소리 나는 시간"
+  function hold(t, freq, dur, vol) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.03);
+    g.gain.setValueAtTime(vol, t + dur - 0.06);
+    g.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(g).connect(ctx.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  const BREATH_SEC = 1.0;
+  const breathTone = t => { hold(t, 520, BREATH_SEC, 0.28); hold(t, 780, BREATH_SEC, 0.1); };
   const beepHi = t => tone(t, 880, 0.25, 0.35, 'triangle');
 
   let koVoice = null;
@@ -237,6 +280,20 @@
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   }
 
+
+  // ----- 대표 심전도 파형 (그림 파일 없이 직접 그림, 오프라인 동작) -----
+  (function drawEcg() {
+    const W = 200, M = 20, pts = f => { let d = ''; for (let x = 0; x <= W; x += 1) { const y = Math.max(2, Math.min(38, M - f(x))); d += (x ? 'L' : 'M') + x + ' ' + y.toFixed(1); } return d; };
+    const g = (x, c, w) => Math.exp(-((x - c) * (x - c)) / (2 * w * w));
+    // VF: 진폭·주기가 제멋대로 변하는 물결
+    $('ecgVF').setAttribute('d', pts(x => (6 + 5 * Math.sin(x * 0.045) + 3 * Math.sin(x * 0.13)) * Math.sin(x * 0.42 + 2.2 * Math.sin(x * 0.07)) + 2 * Math.sin(x * 0.9)));
+    // 무맥 VT: 넓고 큰 QRS가 규칙적으로 빠르게 (사인파 모양)
+    $('ecgVT').setAttribute('d', pts(x => { const p = 25, ph = (x % p) / p; return 15 * Math.sin(ph * 2 * Math.PI) * (ph < 0.5 ? 1 : 0.75); }));
+    // 무수축: 거의 평평, 약한 기저선 흔들림
+    $('ecgAsys').setAttribute('d', pts(x => 0.8 * Math.sin(x * 0.03) + 0.4 * Math.sin(x * 0.21)));
+    // PEA: 정상 동리듬처럼 보이는 P-QRS-T
+    $('ecgPEA').setAttribute('d', pts(x => { const p = 50, t = x % p; return 2.5 * g(t, 8, 2.5) - 2 * g(t, 15, 0.8) + 15 * g(t, 17, 0.9) - 4 * g(t, 19.2, 0.8) + 4 * g(t, 31, 4); }));
+  })();
   // ----- 화면 켜짐 유지 -----
   let wakeLock = null;
   function wlStatus(ok, msg) {
@@ -263,6 +320,7 @@
     run.phase = 'comp'; run.cycle += 1; run.ccount = 0; run.n30 = 0; run.warned10 = false;
     run.phaseEnd = t + CYCLE; run.nextBeat = t;
     $('stage').className = 'stage comp';
+    $('rhythmGuide').classList.remove('show');
     $('phase').textContent = `흉부 압박 · ${S.aw === 'intub' ? '환기 10회/분' : '30:2'}`;
     const epiNow = S.epi && run.cycle % 2 === 1;
     const bicarbNow = run.cycle === 7;   // 약 15분 경과 (2분×7 + 휴지)
@@ -279,7 +337,8 @@
     run.phase = 'pause'; run.phaseEnd = t + S.pauseSec; run.cd = new Set();
     $('stage').className = 'stage pause';
     $('phase').textContent = S.aw === 'intub' ? '⏸ 압박 중지 — 리듬 확인 · 압박자 교대 (환기는 계속)' : '⏸ 압박 중지 — 리듬 확인 · 압박자 교대';
-    $('banner').textContent = '심전도 리듬 확인 → 충격 리듬이면 제세동'; $('banner').classList.add('show');
+    $('banner').innerHTML = '심전도 리듬 확인 → <b>Shockable 리듬</b>(VF·무맥 VT)이면 제세동 / <b>Non-shockable</b>(무수축·PEA)이면 압박 계속'; $('banner').classList.add('show');
+    $('rhythmGuide').classList.add('show');
     beepHi(t); beepHi(t + 0.3);
     say('압박 중지. 리듬 확인. 압박자 교대');
   }
@@ -302,10 +361,10 @@
         if (S.aw === 'mask') {
           run.n30 += 1;
           if (run.n30 >= 30) {               // 30회 후 환기 2회 (각 약 1초)
-            const b1 = run.nextBeat + 0.1, b2 = b1 + 1.3;
+            const b1 = run.nextBeat + 0.1, b2 = b1 + BREATH_SEC + 0.5;
             breathTone(b1); breathTone(b2);
             run.vis.push([b1, 'breath'], [b2, 'breath']);
-            run.nextBeat = b2 + 1.3; run.n30 = 0;
+            run.nextBeat = b2 + BREATH_SEC + 0.2; run.n30 = 0;
           }
         }
       }
@@ -327,7 +386,7 @@
       $('cycle').textContent = run.cycle;
       while (run.vis.length && run.vis[0][0] <= now) {
         const [, k] = run.vis.shift();
-        const el = $(k); el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), k === 'beat' ? 90 : 700);
+        const el = $(k); el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), k === 'beat' ? 90 : BREATH_SEC * 1000);
         if (k === 'beat') { run.ccount += 1; $('ccount').textContent = run.ccount; }
       }
       run.vis.sort((a, b) => a[0] - b[0]);
@@ -372,7 +431,7 @@
     if (ctx) await ctx.suspend();
     window.speechSynthesis && speechSynthesis.cancel();
     $('stage').className = 'stage'; $('phase').textContent = `종료 — 총 ${run.cycle} 사이클`;
-    $('timer').textContent = '2:00'; $('banner').classList.remove('show');
+    $('timer').textContent = '2:00'; $('banner').classList.remove('show'); $('rhythmGuide').classList.remove('show');
     $('btnStart').textContent = '▶ 새로 시작'; $('btnStart').className = 'b-start';
     document.querySelectorAll('#setup .cfg').forEach(e => e.style.display = '');
     if (wakeLock) { try { wakeLock.release(); } catch (_) {} wakeLock = null; }
@@ -499,7 +558,7 @@
   function showRosc() {
     renderRosc();
     $('roscTime').textContent = `(${stamp()} · 사이클 ${run.cycle})`;
-    $('roscPanel').classList.add('show');
+    $('roscPanel').classList.add('show'); $('rhythmGuide').classList.remove('show');
     setTimeout(() => { $('phase').textContent = '✅ ROSC — 맥박 확인됨'; $('banner').textContent = '아래 심정지 후 관리 체크리스트 확인'; $('banner').classList.add('show'); $('stage').className = 'stage'; }, 100);
     $('roscPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
