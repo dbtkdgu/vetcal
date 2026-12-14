@@ -1773,6 +1773,23 @@
                         <label class="text-indigo-800 font-bold">용량 <span class="text-xs text-gray-500 font-normal ml-1">단위: mEq/kg/day, 권장: 0.75~1.0 (최대 1.5)</span></label>
                         <input type="number" id="mgso4Dose" class="input-field border-indigo-200 font-semibold" step="0.01" oninput="calcMgso4()">
                     </div>
+                    <div class="input-group mb-3">
+                        <label class="text-indigo-800 font-bold mb-2">수액 선택 (Base Mg²⁺ 차감용)</label>
+                        <div class="flex gap-2">
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="mgFluidType" value="normal" checked class="peer hidden" onchange="calcMgso4()">
+                                <div class="text-center py-2 bg-white border border-indigo-200 rounded-lg peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 font-medium text-sm transition-colors">일반수액 (0)</div>
+                            </label>
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="mgFluidType" value="hartmann" class="peer hidden" onchange="calcMgso4()">
+                                <div class="text-center py-2 bg-white border border-indigo-200 rounded-lg peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 font-medium text-sm transition-colors">하트만 (0)</div>
+                            </label>
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="mgFluidType" value="plasmalyte" class="peer hidden" onchange="calcMgso4()">
+                                <div class="text-center py-2 bg-white border border-indigo-200 rounded-lg peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 font-medium text-sm transition-colors">플라주 (3)</div>
+                            </label>
+                        </div>
+                    </div>
                     <div class="flex-row">
                         <div class="form-group">
                             <label class="text-indigo-800 font-bold">총 수액양 (ml)</label>
@@ -2568,11 +2585,30 @@
         
         if (!w || !dose || !fluidVol || !fluidRate) { resText.classList.add('hidden'); return; }
         
-        // 하루 요구량 (mEq) 기반 수식: (dose * w * fluidVol) / (24hr * 속도 * 0.8 mEq/ml)
-        const drugVol = (dose * w * fluidVol) / (24 * fluidRate * 0.8);
+        // 백 전체에 필요한 Mg (mEq) = dose × w ÷ 24 × (fluidVol ÷ fluidRate) → 수액 자체 Mg 차감 → ÷ 0.8 mEq/ml
+        const meqPerHr = dose * w / 24;
+        const totalMeq = meqPerHr / fluidRate * fluidVol;
+        const fluidType = document.querySelector('input[name="mgFluidType"]:checked').value;
+        const baseMg = fluidType === 'plasmalyte' ? 3 : 0;          // mEq/L
+        const baseMeq = baseMg * fluidVol / 1000;
+        const addMeq = totalMeq - baseMeq;
+        const drugVol = Math.max(addMeq, 0) / 0.8;
         const finalFluidVol = fluidVol - drugVol;
-        
-        resText.innerHTML = `수액 ${finalFluidVol.toFixed(2)}ml에 10% MgSO4 <span class="text-pink-600 text-xl font-extrabold mx-1">${drugVol.toFixed(2)}ml</span> 믹스, 속도 ${fluidRate}ml/hr`;
+        const actualDay = Math.max(totalMeq, baseMeq) / fluidVol * fluidRate * 24 / w;
+
+        let warn = '';
+        if (dose > 1.5) warn += `<div class="mb-2 text-sm text-white bg-red-600 p-2 rounded-lg font-bold">⛔ ${dose} mEq/kg/day: 최대 1.5 초과</div>`;
+        if (fluidType === 'hartmann') warn += `<div class="mb-2 text-sm text-amber-800 bg-amber-50 border border-amber-200 p-2 rounded-lg font-bold">⚠️ 하트만은 칼슘 함유 — 황산염과 침전 가능, 생리식염수·플라주 권장</div>`;
+        if (addMeq < 0) warn += `<div class="mb-2 text-sm text-amber-800 bg-amber-50 border border-amber-200 p-2 rounded-lg font-bold">⚠️ 수액 자체 Mg만으로 목표 초과 — MgSO4 추가 불필요 (실제 ${actualDay.toFixed(2)} mEq/kg/day)</div>`;
+
+        resText.innerHTML = warn + `수액 ${finalFluidVol.toFixed(2)}ml에 10% MgSO4 <span class="text-pink-600 text-xl font-extrabold mx-1">${drugVol.toFixed(2)}ml</span> 믹스, 속도 ${fluidRate}ml/hr
+        <div class="text-xs text-indigo-700 mt-2 font-normal">
+            [계산식] ${dose} mEq/kg/day × ${w} kg ÷ 24 = ${meqPerHr.toFixed(3)} mEq/hr ÷ ${fluidRate} ml/hr × ${fluidVol} ml = ${totalMeq.toFixed(2)} mEq<br>
+            − 수액 자체 Mg ${baseMeq.toFixed(2)} mEq = ${Math.max(addMeq,0).toFixed(2)} mEq ÷ 0.8 mEq/ml = ${drugVol.toFixed(2)} ml
+        </div>
+        <div class="mt-2 text-sm text-indigo-700 bg-indigo-50 border border-indigo-200 p-2 rounded-lg">
+            🔹 조제 후 펌프 속도를 바꾸면 mEq/kg/day도 비례해서 바뀜 · 질소혈증(특히 핍뇨) 시 50% 감량 시작, iMg 12–24시간마다
+        </div>`;
         if (finalFluidVol < 0) resText.innerHTML = `<div class="mb-2 text-sm text-white bg-red-600 p-2 rounded-lg font-bold">⛔ 약물량(ml)이 총 수액량보다 많아 조제 불가 — 총 수액량 또는 투여 속도를 늘리세요</div>` + resText.innerHTML;
         resText.classList.remove('hidden');
     }
