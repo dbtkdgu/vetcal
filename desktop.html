@@ -1293,6 +1293,7 @@
         <div class="tab-btn" onclick="switchTab('sodium')">Na 교정</div>
         <div class="tab-btn" onclick="switchTab('transfusion')">수혈</div>
         <div class="tab-btn" onclick="switchTab('ppn')">PPN 정맥영양</div>
+        <div class="tab-btn" onclick="switchTab('pain')">통증 점수</div>
     </div>
 </div>
 
@@ -2350,6 +2351,141 @@
       </div>
       </div>
     </div>
+        <!-- ========================================== -->
+        <!-- 8. 통증 점수 (고양이 FGS · 개 Glasgow CMPS-SF) -->
+        <!-- ========================================== -->
+        <div id="pain" class="tab-content"><div style="max-width:780px;margin:0 auto">
+<style>
+#pain .pn-seg{display:flex;gap:6px;margin-bottom:10px}
+#pain .pn-seg button{flex:1;padding:10px 6px;border:1px solid #d1d5db;border-radius:8px;background:#fff;font-weight:700;font-size:14px;color:#4b5563;cursor:pointer}
+#pain .pn-seg button.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
+#pain .pn-note{font-size:12px;color:#6b7280;line-height:1.55}
+#pain .pn-item{border:1px solid #e5e7eb;border-radius:10px;padding:10px;margin-bottom:10px;background:#fff}
+#pain .pn-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+#pain .pn-title{font-weight:800;font-size:14.5px;color:#1f2937}
+#pain .pn-score{font-weight:800;font-size:13px;color:#7c3aed;white-space:nowrap}
+#pain .pn-tip{font-size:11.5px;color:#6b7280;margin:-2px 0 6px}
+#pain .pn-imgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#pain .pn-card{border:2px solid #e5e7eb;border-radius:8px;background:#fff;padding:3px 3px 5px;cursor:pointer;text-align:center}
+#pain .pn-card img{width:100%;aspect-ratio:4/3;object-fit:contain;display:block;border-radius:5px}
+#pain .pn-card .s{font-weight:800;font-size:13px;color:#374151;margin-top:2px}
+#pain .pn-card .d{font-size:11px;color:#6b7280;line-height:1.3}
+#pain .pn-card.on{border-color:#7c3aed;background:#f5f3ff}
+#pain .pn-opts{display:flex;flex-direction:column;gap:5px}
+#pain .pn-opt{display:flex;justify-content:space-between;align-items:center;padding:9px 11px;border:1.5px solid #e5e7eb;border-radius:8px;background:#fff;font-size:13.5px;color:#374151;cursor:pointer;text-align:left}
+#pain .pn-opt b{color:#6b7280;font-weight:800}
+#pain .pn-opt.on{border-color:#7c3aed;background:#f5f3ff;color:#5b21b6}
+#pain .pn-opt.on b{color:#7c3aed}
+#pain .pn-na{margin-top:6px;width:100%;padding:7px;border:1px dashed #d1d5db;border-radius:8px;background:#f9fafb;font-size:12.5px;color:#6b7280;cursor:pointer}
+#pain .pn-na.on{border-style:solid;border-color:#9ca3af;background:#e5e7eb;color:#374151;font-weight:700}
+#pain .pn-res{border-radius:10px;padding:12px 14px;margin:6px 0 10px;background:#f3f4f6}
+#pain .pn-res .big{font-size:22px;font-weight:800}
+#pain .pn-res.ok{background:#ecfdf5;color:#065f46}
+#pain .pn-res.bad{background:#fef2f2;color:#991b1b}
+#pain .pn-warn{background:#fffbeb;border:1px solid #fcd34d;color:#92400e;border-radius:8px;padding:8px 10px;font-size:12.5px;margin-bottom:10px}
+#pain .pn-chk{display:flex;align-items:center;gap:8px;font-size:13px;color:#374151;margin-bottom:10px}
+#pain .pn-reset{padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;background:#fff;font-size:13px;cursor:pointer}
+#pain a{color:#6d28d9}
+</style>
+            <h2 class="text-xl font-bold text-gray-800 mb-5">통증 점수</h2>
+            <div class="pn-seg">
+                <button id="pnBtnCat" class="on" onclick="pnSetSpecies('cat')">고양이 · FGS</button>
+                <button id="pnBtnDog" onclick="pnSetSpecies('dog')">개 · Glasgow CMPS-SF</button>
+            </div>
+            <label class="pn-chk"><input type="checkbox" id="pnSedated" onchange="pnUpdate()"> 진정제·오피오이드 투여 직후 (점수가 낮게 나올 수 있음)</label>
+            <div id="pnSedWarn" class="pn-warn" style="display:none">진정 상태에서는 통증 행동이 가려집니다. 이 점수만으로 진통제 추가 여부를 판단하지 마세요.</div>
+
+            <div id="pnResTop" class="pn-res"></div>
+
+            <div id="pnCat">
+                <div class="pn-note" style="margin-bottom:8px">조용한 상태에서 <b>30초 정도 멀리서 관찰</b>한 뒤 각 항목에서 가장 가까운 그림을 누르세요. 자는 중, 그루밍·식사 중에는 평가하지 않습니다.</div>
+                <div id="pnCatItems"></div>
+            </div>
+            <div id="pnDog" style="display:none">
+                <div class="pn-note" style="margin-bottom:8px">A는 우리 안에서 관찰 → B는 리드줄로 걷게 하기 → C는 상처(통증 부위) 주변 약 5 cm를 부드럽게 눌러 보기 → D·E는 전체 관찰 순서로 평가합니다.</div>
+                <div id="pnDogItems"></div>
+            </div>
+
+            <div id="pnRes" class="pn-res"></div>
+            <div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button class="pn-reset" onclick="pnReset()">초기화</button></div>
+
+            <div class="pn-note" style="background:#f9fafb;border-radius:8px;padding:10px">
+                <b>판정 기준</b><br>
+                · 고양이 FGS: 5개 항목 각 0–2점, <b>합계 ÷ (평가 항목 수 × 2) ≥ 0.39</b>(5개 모두 평가 시 4/10 이상)이면 진통제 추가(레스큐) 권장<br>
+                · 개 CMPS-SF: <b>6/24 이상</b>, 보행(B) 평가 불가 시 <b>5/20 이상</b>이면 진통제 추가 권장<br>
+                · 진통제 투여 후 <b>30–60분에 재평가</b>, 이후 4–6시간마다 재평가. 기준 아래여도 임상적으로 통증이 의심되면 진통제를 줍니다.<br>
+                <b>출처</b>: Evangelista MC 등, Sci Rep 2019 · Watanabe R 등, Front Vet Sci 2020 (FGS) — <a href="https://www.felinegrimacescale.com" target="_blank" rel="noopener">공식 FGS 참고 사진·교육 자료</a><br>
+                Reid J 등, Anim Welf 2007 (CMPS-SF) — 원본 양식과 비상업적 이용 조건: <a href="https://www.newmetrica.com/acute-pain-measurement/" target="_blank" rel="noopener">NewMetrica</a><br>
+                ※ 고양이 그림은 AI로 만든 참고 그림이며 공식 FGS 사진이 아닙니다. 항목 문구는 원본을 요약·번역한 것입니다.
+            </div>
+<script>
+(function(){
+  const FGS=[
+    {k:'ear',t:'귀 위치',tip:'귀만 보세요.',d:['앞을 향해 곧게 섬','양옆으로 약간 벌어짐','납작하게 옆으로 젖혀짐']},
+    {k:'eye',t:'눈 조임',tip:'눈꺼풀이 얼마나 감겼는지 보세요.',d:['편안하게 뜸','반쯤 감김','꽉 감아 찡그림']},
+    {k:'muzzle',t:'주둥이 긴장',tip:'수염 패드가 둥근지, 얼굴 아래쪽이 V자로 좁아졌는지 보세요. 가장 애매한 항목입니다.',d:['이완 · 둥근 U자','약간 긴장 · 약간 좁아짐','긴장 · 좁은 V자(타원형)']},
+    {k:'whisker',t:'수염 위치',tip:'수염의 방향과 휘어짐을 보세요.',d:['느슨하게 아래로 휨','약간 휘거나 곧음','곧게 펴져 앞(위)으로 향함']},
+    {k:'head',t:'머리 위치',tip:'머리와 어깨선의 높이를 비교하세요.',d:['어깨선보다 위','어깨선과 같은 높이','어깨선보다 아래 · 숙임']}
+  ];
+  const CMPS=[
+    {k:'a1',t:'A-1. 발성 (우리 안)',o:[['조용함',0],['낑낑거리거나 욺',1],['신음',2],['비명',3]]},
+    {k:'a2',t:'A-2. 상처·통증 부위 (우리 안)',o:[['무관심',0],['쳐다봄',1],['핥음',2],['문지름',3],['씹음',4]]},
+    {k:'b',t:'B. 보행 (리드줄로 걷게 함)',o:[['정상',0],['절뚝거림',1],['느리거나 꺼림',2],['뻣뻣함',3],['움직이기 거부',4]],na:'평가 불가 (척추·골반·다발성 골절, 보조 없이 못 걸음) → 20점 만점'},
+    {k:'c',t:'C. 상처 주변 촉진 반응',o:[['반응 없음',0],['돌아봄',1],['움찔함',2],['으르렁거리거나 부위를 보호',3],['물려고 함',4],['울음',5]]},
+    {k:'d',t:'D. 전반적 태도',o:[['밝고 만족하거나 활발함',0],['조용함',1],['주변에 무관심·무반응',2],['불안·긴장·두려움',3],['우울·자극에 무반응',4]]},
+    {k:'e',t:'E. 자세·활동',o:[['편안함',0],['불편해 보임',1],['안절부절',2],['웅크리거나 긴장',3],['경직',4]]}
+  ];
+  const st={sp:'cat',cat:{},dog:{}};
+  const $=id=>document.getElementById(id);
+  function buildCat(){
+    $('pnCatItems').innerHTML=FGS.map(it=>`
+      <div class="pn-item"><div class="pn-head"><span class="pn-title">${it.t}</span><span class="pn-score" id="pnS_${it.k}">–</span></div>
+      <div class="pn-tip">${it.tip}</div>
+      <div class="pn-imgs">${[0,1,2].map(n=>`<button class="pn-card" data-k="${it.k}" data-v="${n}"><img src="./fgs/${it.k}${n}.webp" alt="${it.t} ${n}점" loading="lazy"><div class="s">${n}점</div><div class="d">${it.d[n]}</div></button>`).join('')}</div>
+      <button class="pn-na" data-k="${it.k}" data-v="na">평가 불가</button></div>`).join('');
+    $('pnCatItems').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=b.dataset.v;st.cat[k]=(st.cat[k]===(v==='na'?'na':+v))?undefined:(v==='na'?'na':+v);pnUpdate();});
+  }
+  function buildDog(){
+    $('pnDogItems').innerHTML=CMPS.map(it=>`
+      <div class="pn-item"><div class="pn-head"><span class="pn-title">${it.t}</span><span class="pn-score" id="pnS_${it.k}">–</span></div>
+      <div class="pn-opts">${it.o.map(([l,v])=>`<button class="pn-opt" data-k="${it.k}" data-v="${v}"><span>${l}</span><b>${v}</b></button>`).join('')}</div>
+      ${it.na?`<button class="pn-na" data-k="${it.k}" data-v="na">${it.na}</button>`:''}</div>`).join('');
+    $('pnDogItems').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=b.dataset.v;const val=v==='na'?'na':+v;st.dog[k]=(st.dog[k]===val)?undefined:val;pnUpdate();});
+  }
+  function mark(rootId,obj){
+    $(rootId).querySelectorAll('[data-k]').forEach(b=>{const cur=obj[b.dataset.k];const val=b.dataset.v==='na'?'na':+b.dataset.v;b.classList.toggle('on',cur===val);});
+    Object.keys(obj).forEach(k=>{const el=$('pnS_'+k);if(el)el.textContent=obj[k]===undefined?'–':obj[k]==='na'?'평가 불가':obj[k]+'점';});
+    (rootId==='pnCatItems'?FGS:CMPS).forEach(it=>{if(obj[it.k]===undefined)$('pnS_'+it.k).textContent='–';});
+  }
+  function result(){
+    if(st.sp==='cat'){
+      const vals=FGS.map(i=>st.cat[i.k]);const sc=vals.filter(v=>typeof v==='number');const na=vals.filter(v=>v==='na').length;const left=5-sc.length-na;
+      if(!sc.length)return{cls:'',html:'고양이 FGS · 항목을 선택하세요'};
+      const sum=sc.reduce((a,b)=>a+b,0),max=sc.length*2,r=sum/max;
+      if(left>0)return{cls:'',html:`<span class="big">${sum} / ${max}</span> · 비율 ${r.toFixed(2)}<br>남은 항목 ${left}개를 선택하면 판정합니다.`};
+      if(sc.length<3)return{cls:'',html:`<span class="big">${sum} / ${max}</span> · 비율 ${r.toFixed(2)}<br>평가한 항목이 3개 미만이라 판정하기 어렵습니다. 다시 관찰하세요.`};
+      const bad=r>=0.39;
+      return{cls:bad?'bad':'ok',html:`<span class="big">${sum} / ${max}</span> · 비율 ${r.toFixed(2)}${na?` (평가 불가 ${na}개 제외)`:''}<br><b>${bad?'진통제 추가(레스큐) 권장 — 기준 0.39 이상':'기준 미만 — 현재 진통 유지, 재평가'}</b>`};
+    }else{
+      const skipB=st.dog.b==='na';const need=CMPS.filter(i=>!(i.k==='b'&&skipB));const sc=need.map(i=>st.dog[i.k]).filter(v=>typeof v==='number');
+      if(!sc.length&&!skipB)return{cls:'',html:'개 CMPS-SF · 항목을 선택하세요'};
+      const sum=sc.reduce((a,b)=>a+b,0),max=skipB?20:24,cut=skipB?5:6,left=need.length-sc.length;
+      if(left>0)return{cls:'',html:`<span class="big">${sum} / ${max}</span><br>남은 항목 ${left}개를 선택하면 판정합니다.`};
+      const bad=sum>=cut;
+      return{cls:bad?'bad':'ok',html:`<span class="big">${sum} / ${max}</span><br><b>${bad?`진통제 추가(레스큐) 권장 — 기준 ${cut}/${max} 이상`:`기준(${cut}/${max}) 미만 — 현재 진통 유지, 재평가`}</b>`};
+    }
+  }
+  window.pnUpdate=function(){
+    mark('pnCatItems',st.cat);mark('pnDogItems',st.dog);
+    const sed=$('pnSedated').checked;$('pnSedWarn').style.display=sed?'block':'none';
+    const r=result();['pnRes','pnResTop'].forEach(id=>{$(id).className='pn-res '+(sed&&r.cls==='ok'?'':r.cls);$(id).innerHTML=r.html+(sed&&r.cls?'<br><span style="font-size:12px">⚠️ 진정 상태 — 해석 제한</span>':'');});
+  };
+  window.pnSetSpecies=function(sp){st.sp=sp;$('pnBtnCat').classList.toggle('on',sp==='cat');$('pnBtnDog').classList.toggle('on',sp==='dog');$('pnCat').style.display=sp==='cat'?'block':'none';$('pnDog').style.display=sp==='dog'?'block':'none';pnUpdate();};
+  window.pnReset=function(){st.cat={};st.dog={};$('pnSedated').checked=false;pnUpdate();};
+  buildCat();buildDog();pnUpdate();
+})();
+</script>
+        </div></div>
 </main>
 
 <!-- Modal -->

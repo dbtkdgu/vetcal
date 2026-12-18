@@ -1,7 +1,7 @@
 // 수의계산기 서비스 워커 — 오프라인 사용 + 약한 신호 대응
 // 동작: 최신 파일을 먼저 시도 → 3초 안에 응답 없으면 저장된 버전으로 즉시 열기
 //       (늦게 도착한 최신 파일은 뒤에서 저장 → 다음 실행 때 반영)
-const CACHE = 'vetcalc-v8';
+const CACHE = 'vetcalc-v9';
 const TIMEOUT_MS = 3000;
 const APP_SHELL = [
   './',
@@ -13,7 +13,22 @@ const APP_SHELL = [
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  './fgs/ear0.webp',
+  './fgs/ear1.webp',
+  './fgs/ear2.webp',
+  './fgs/eye0.webp',
+  './fgs/eye1.webp',
+  './fgs/eye2.webp',
+  './fgs/muzzle0.webp',
+  './fgs/muzzle1.webp',
+  './fgs/muzzle2.webp',
+  './fgs/whisker0.webp',
+  './fgs/whisker1.webp',
+  './fgs/whisker2.webp',
+  './fgs/head0.webp',
+  './fgs/head1.webp',
+  './fgs/head2.webp'
 ];
 
 self.addEventListener('install', (e) => {
