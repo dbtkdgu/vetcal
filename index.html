@@ -2723,17 +2723,27 @@
       h+=`<div class="bg-card"><h4>3. 음이온 차(AG)와 Cl</h4>${s}</div>`;
       // ---- 4. BE 분할 ----
       const fw=(cat?0.22:0.25)*(na-N.na), ce=N.cl-clc;
-      const parts=[['자유수(Na)',fw],['Cl',ce]];
-      if(alb!==null)parts.push(['알부민'+(cat?' <small>추정</small>':''),3.7*(N.alb-alb)]);
-      if(p!==null)parts.push(['인',0.58*(N.p-p)]);
-      if(lac!==null)parts.push(['젖산',-lac]);
-      const sum=parts.reduce((a,b)=>a+b[1],0);const xa=be-sum;parts.push(['미측정 음이온 XA⁻',xa]);
+      const parts=[['자유수(Na)',fw,'fw'],['Cl',ce,'cl']];
+      if(alb!==null)parts.push(['알부민'+(cat?' <small>추정</small>':''),3.7*(N.alb-alb),'alb']);
+      if(p!==null)parts.push(['인',0.58*(N.p-p),'p']);
+      if(lac!==null)parts.push(['젖산',-lac,'lac']);
+      const sum=parts.reduce((a,b)=>a+b[1],0);const xa=be-sum;parts.push(['미측정 음이온 XA⁻',xa,'xa']);
       const mx=Math.max(10,...parts.map(x=>Math.abs(x[1])));
+      const EXP={
+        fw:['<b>물 과다·저나트륨 → 희석성 산증</b>. 원인: 저장성 수액, ADH 과다(통증·구역·약물), 심부전·간부전, 물만 섭취. → Na 교정 속도에 주의.','<b>물 부족·고나트륨 → 농축성 알칼리증</b>. 원인: 자유수 손실(요붕증, 삼투성 이뇨, 헐떡임), 음수 부족. → 자유수 보충.'],
+        cl:['<b>고Cl성 산증</b>. 원인: 생리식염수·고장식염수 과다, 설사(HCO₃⁻ 손실), 신세뇨관 산증, 애디슨. → 생리식염수를 줄이고 하트만·플라주 전환 고려. 중탄산 보충이 이론적으로 맞는 유형.','<b>저Cl성 알칼리증</b>. 원인: 구토(위액 손실), 유문·상부 위장관 폐쇄, 루프·티아지드 이뇨제. → 생리식염수(Cl 보충)가 치료이며, 저칼륨 동반 여부 확인.'],
+        alb:['<b>고알부민(탈수·혈액 농축) → 산증 방향</b>. 수액으로 혈량을 회복하면 해소됩니다.','<b>저알부민 → 알칼리증 방향</b>. 다른 산증을 가리고 있어 <b>실제 산증이 보이는 것보다 심할 수 있습니다.</b> 원인: 단백 소실성 신증·장병증, 간부전, 희석, 염증.'],
+        p:['<b>고인산혈증 → 산증 방향</b>. 원인: 신부전(신전성·신성·신후성), 조직 붕괴(종양 용해, 횡문근융해). 어린 동물은 생리적으로 높음.','<b>저인산혈증 → 알칼리증 방향</b>(효과는 작음). 원인: DKA 치료 중, 재급식 증후군. → 2 mg/dL 미만이면 용혈 위험, 인 보충 고려.'],
+        lac:['<b>젖산 산증</b>. 원인: 저관류·저산소, 패혈증, 발작·떨림, 에피네프린 투여. → 관류 교정이 우선이며, 원인이 교정되면 젖산이 대사되어 중탄산이 다시 만들어지므로 <b>중탄산은 원칙적으로 불필요</b>.',''],
+        xa:['<b>미측정 음이온 산증</b>. 원인: 케톤(DKA·기아), 요독성 산(신부전), 에틸렌글리콜, 살리실산 등. 알부민·인·젖산을 입력하지 않았다면 그 효과도 여기에 섞여 있습니다. → BHB, BUN·크레아티닌, 중독 병력 확인.','<b>XA⁻ 양수</b>: 측정 오차, 채혈 시간 차이, 장비 간 기준치 불일치를 먼저 의심하세요. 드물게 측정되지 않는 양이온(리튬, 고글로불린혈증 등).']
+      };
+      const expl=parts.filter(([l,v,id])=>{const t=id==='xa'?3:2;return Math.abs(v)>=t&&EXP[id]&&EXP[id][v<0?0:1];})
+        .map(([l,v,id])=>`<div style="border-left:3px solid ${v<0?'#ef4444':'#3b82f6'};padding:4px 8px;margin:5px 0;font-size:12.5px;line-height:1.5;background:#fafafa"><span style="color:#6b7280">${l} ${sg(v)}</span> · ${EXP[id][v<0?0:1]}</div>`).join('');
       let bars=parts.map(([l,v])=>{const w=Math.min(50,Math.abs(v)/mx*50);const col=v<0?'#ef4444':'#3b82f6';const left=v<0?50-w:50;
         return `<div class="bg-bar"><span>${l}</span><div class="bg-track"><i style="left:${left}%;width:${w}%;background:${col}"></i></div><b style="text-align:right">${sg(v)}</b></div>`;}).join('');
       const acid=parts.filter(x=>x[1]<0).reduce((a,b)=>a+b[1],0),alk=parts.filter(x=>x[1]>0).reduce((a,b)=>a+b[1],0);
       let miss=[];if(alb===null)miss.push('알부민');if(p===null)miss.push('인');if(lac===null)miss.push('젖산');
-      h+=`<div class="bg-card"><h4>4. BE 분할 (반정량 Stewart)</h4><div class="bg-note" style="margin-bottom:4px"><span style="color:#ef4444">■</span> 산증 방향 · <span style="color:#3b82f6">■</span> 알칼리증 방향</div>${bars}`+row('산증 요인 합 / 알칼리증 요인 합',`${sg(acid)} / ${sg(alk)}`)+row('BEecf',sg(be))+(miss.length?`<div class="bg-note">${miss.join('·')} 미입력 → 그 효과가 XA⁻에 섞여 있습니다.</div>`:'')+`</div>`;
+      h+=`<div class="bg-card"><h4>4. BE 분할 (반정량 Stewart)</h4><div class="bg-note" style="margin-bottom:4px"><span style="color:#ef4444">■</span> 산증 방향 · <span style="color:#3b82f6">■</span> 알칼리증 방향</div>${bars}`+row('산증 요인 합 / 알칼리증 요인 합',`${sg(acid)} / ${sg(alk)}`)+row('BEecf',sg(be))+(expl?`<div style="margin-top:8px;font-size:12.5px;font-weight:800;color:#134e4a">항목별 해설 <small style="font-weight:500;color:#9ca3af">(크기 2 이상, XA⁻는 3 이상)</small></div>${expl}`:'')+(miss.length?`<div class="bg-note">${miss.join('·')} 미입력 → 그 효과가 XA⁻에 섞여 있습니다.</div>`:'')+`</div>`;
       if(xa<-5)flags.push(['r',`<b>XA⁻ ${sg(xa)}: 미측정 음이온 산증</b> → 케톤(BHB), 요독(BUN·크레아티닌), 중독(에틸렌글리콜·살리실산) 확인.`]);
       else if(xa<-3)flags.push(['a',`XA⁻ ${sg(xa)}: 미측정 음이온 증가 의심 — 추세로 재확인.`]);
       else if(xa>5)flags.push(['a',`XA⁻ ${sg(xa)}: 측정 오차·채혈 시간 차이·장비 간 기준 불일치를 먼저 확인하세요.`]);
