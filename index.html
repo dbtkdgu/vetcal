@@ -1290,6 +1290,7 @@
         <div class="tab-btn" onclick="switchTab('transfusion')">수혈</div>
         <div class="tab-btn" onclick="switchTab('ppn')">PPN</div>
         <div class="tab-btn" onclick="switchTab('pain')">통증</div>
+        <div class="tab-btn" onclick="switchTab('bga')">BGA</div>
     </div>
 
     <div class="p-4 md:p-7">
@@ -2535,6 +2536,224 @@
   window.pnSetSpecies=function(sp){st.sp=sp;$('pnBtnCat').classList.toggle('on',sp==='cat');$('pnBtnDog').classList.toggle('on',sp==='dog');$('pnCat').style.display=sp==='cat'?'block':'none';$('pnDog').style.display=sp==='dog'?'block':'none';pnUpdate();};
   window.pnReset=function(){st.cat={};st.dog={};$('pnSedated').checked=false;pnUpdate();};
   buildCat();buildDog();pnUpdate();
+})();
+</script>
+        </div>
+        <!-- ========================================== -->
+        <!-- 9. 혈액가스(BGA) 해석                        -->
+        <!-- ========================================== -->
+        <div id="bga" class="tab-content">
+<style>
+#bga .bg-seg{display:flex;gap:6px;margin-bottom:8px}
+#bga .bg-seg button{flex:1;padding:9px 4px;border:1px solid #d1d5db;border-radius:8px;background:#fff;font-weight:700;font-size:13.5px;color:#4b5563;cursor:pointer}
+#bga .bg-seg button.on{background:#0f766e;border-color:#0f766e;color:#fff}
+#bga .bg-lbl{font-size:12px;font-weight:700;color:#6b7280;margin:6px 0 4px}
+#bga .bg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#bga .bg-f label{display:block;font-size:12.5px;font-weight:700;color:#374151;margin-bottom:3px}
+#bga .bg-f label small{font-weight:500;color:#9ca3af}
+#bga .bg-f input{width:100%;padding:9px 10px;border:1px solid #d1d5db;border-radius:7px;font-size:15px;background:#fff}
+#bga .bg-f input:focus{outline:none;border-color:#0f766e;box-shadow:0 0 0 2px rgba(15,118,110,.15)}
+#bga .bg-card{border:1px solid #e5e7eb;border-radius:10px;padding:11px 12px;margin:10px 0;background:#fff}
+#bga .bg-card h4{margin:0 0 6px;font-size:14.5px;font-weight:800;color:#134e4a}
+#bga .bg-row{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:3px 0;border-bottom:1px dashed #f1f5f9}
+#bga .bg-row span:first-child{color:#6b7280}
+#bga .bg-row b{color:#111827}
+#bga .bg-big{font-size:18px;font-weight:800;color:#0f766e}
+#bga .bg-flag{border-radius:8px;padding:8px 10px;font-size:13px;margin:6px 0;line-height:1.5}
+#bga .bg-flag.r{background:#fef2f2;color:#991b1b}
+#bga .bg-flag.a{background:#fffbeb;color:#92400e}
+#bga .bg-flag.g{background:#ecfdf5;color:#065f46}
+#bga .bg-flag.b{background:#eff6ff;color:#1e40af}
+#bga .bg-bar{display:grid;grid-template-columns:92px 1fr 52px;align-items:center;gap:6px;font-size:12.5px;padding:3px 0}
+#bga .bg-track{position:relative;height:14px;background:#f3f4f6;border-radius:4px}
+#bga .bg-track i{position:absolute;top:0;bottom:0;border-radius:3px}
+#bga .bg-track:after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#9ca3af}
+#bga .bg-note{font-size:11.5px;color:#6b7280;line-height:1.55}
+#bga details{margin:8px 0}
+#bga summary{cursor:pointer;font-size:13px;font-weight:700;color:#0f766e}
+#bga .bg-btn{padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;background:#fff;font-size:13px;cursor:pointer}
+</style>
+            <h2 class="text-xl font-bold text-gray-800 mb-5">혈액가스(BGA) 해석</h2>
+            <div class="bg-lbl">종</div>
+            <div class="bg-seg"><button id="bgSpDog" class="on" onclick="bgSet('sp','dog')">개</button><button id="bgSpCat" onclick="bgSet('sp','cat')">고양이</button></div>
+            <div class="bg-lbl">채혈</div>
+            <div class="bg-seg"><button id="bgSaV" class="on" onclick="bgSet('sa','v')">정맥혈</button><button id="bgSaA" onclick="bgSet('sa','a')">동맥혈</button></div>
+            <div class="bg-lbl">호흡성 이상일 때 경과</div>
+            <div class="bg-seg"><button id="bgChA" class="on" onclick="bgSet('ch','acute')">급성 (2–3일 미만)</button><button id="bgChC" onclick="bgSet('ch','chronic')">만성</button></div>
+
+            <div class="bg-lbl" style="margin-top:10px">혈액가스 (ABL90)</div>
+            <div class="bg-grid">
+                <div class="bg-f"><label>pH</label><input id="bgPH" type="number" step="0.001" inputmode="decimal" placeholder="7.221"></div>
+                <div class="bg-f"><label>PCO₂ <small>mmHg</small></label><input id="bgPCO2" type="number" step="0.1" inputmode="decimal" placeholder="41.1"></div>
+                <div class="bg-f"><label>cBase(Ecf) <small>비우면 자동 계산</small></label><input id="bgBE" type="number" step="0.1" inputmode="decimal"></div>
+                <div class="bg-f"><label>젖산 <small>mmol/L</small></label><input id="bgLac" type="number" step="0.1" inputmode="decimal"></div>
+                <div class="bg-f"><label>Na⁺ <small>mmol/L</small></label><input id="bgNa" type="number" step="0.1" inputmode="decimal"></div>
+                <div class="bg-f"><label>K⁺ <small>mmol/L</small></label><input id="bgK" type="number" step="0.01" inputmode="decimal"></div>
+                <div class="bg-f"><label>Cl⁻ <small>mmol/L</small></label><input id="bgCl" type="number" step="0.1" inputmode="decimal"></div>
+                <div class="bg-f"><label>체중 <small>kg · 중탄산 결손용</small></label><input id="bgWt" type="number" step="0.01" inputmode="decimal"></div>
+            </div>
+            <div class="bg-lbl" style="margin-top:10px">생화학 (FDC 7000i) · 선택</div>
+            <div class="bg-grid">
+                <div class="bg-f"><label>알부민 <small>g/dL</small></label><input id="bgAlb" type="number" step="0.1" inputmode="decimal"></div>
+                <div class="bg-f"><label>인(IP) <small>mg/dL</small></label><input id="bgP" type="number" step="0.1" inputmode="decimal"></div>
+            </div>
+            <div class="bg-note" style="margin-top:4px">결과지의 cHCO₃⁻(P,st)는 표준 중탄산이라 쓰지 않고, pH와 PCO₂로 실제 HCO₃⁻를 계산합니다. g/L 알부민은 ÷10, mmol/L 인은 ×3.1로 바꿔 넣으세요.</div>
+
+            <details id="bgSetBox">
+                <summary>정상 기준값 설정 (현재: <span id="bgSetLbl"></span>)</summary>
+                <div class="bg-grid" style="margin-top:8px">
+                    <div class="bg-f"><label>Na⁺</label><input id="bgN_na" type="number" step="0.1"></div>
+                    <div class="bg-f"><label>K⁺</label><input id="bgN_k" type="number" step="0.01"></div>
+                    <div class="bg-f"><label>Cl⁻</label><input id="bgN_cl" type="number" step="0.1"></div>
+                    <div class="bg-f"><label>HCO₃⁻</label><input id="bgN_hco3" type="number" step="0.1"></div>
+                    <div class="bg-f"><label>PCO₂</label><input id="bgN_pco2" type="number" step="0.1"></div>
+                    <div class="bg-f"><label>알부민 g/dL</label><input id="bgN_alb" type="number" step="0.1"></div>
+                    <div class="bg-f"><label>인 mg/dL</label><input id="bgN_p" type="number" step="0.01"></div>
+                </div>
+                <div class="bg-note" style="margin:6px 0">기본값: Na·K·Cl = Radiometer ABL800 개·고양이 기준치 중앙값(RVC), 알부민·인 = 후지 드라이켐 기준치 중앙값, HCO₃⁻·PCO₂ = 문헌 기반 추정값. 병원 기준치로 바꾸면 이 휴대폰에 저장됩니다.</div>
+                <button class="bg-btn" onclick="bgResetNorm()">기본값 복원</button>
+            </details>
+
+            <div id="bgOut"></div>
+            <div style="display:flex;justify-content:flex-end;margin:6px 0 12px"><button class="bg-btn" onclick="bgClear()">입력 초기화</button></div>
+            <div class="bg-note" style="background:#f9fafb;border-radius:8px;padding:10px">
+                <b>계산식</b> · HCO₃⁻ = 0.0307 × PCO₂ × 10<sup>(pH − 6.095)</sup> · BEecf = HCO₃⁻ − 24.8 + 16.2 × (pH − 7.40) · AG = Na + K − Cl − HCO₃⁻ · 보정 AG = AG + 4.2 × (정상 알부민 − 알부민) · 보정 Cl = Cl × 정상 Na ÷ Na<br>
+                <b>BE 분할</b> · 자유수 = 0.25(개)/0.22(고양이) × (Na − 정상 Na) · Cl = 정상 Cl − 보정 Cl · 알부민 = 3.7 × (정상 − 측정) · 인 = 0.58 × (정상 − 측정) · 젖산 = −젖산 · XA⁻ = BEecf − 합계<br>
+                <b>개 예상 보상</b> · 대사성 산증·알칼리증: HCO₃⁻ 1 변화당 PCO₂ 0.7 (±3) · 호흡성 산증: PCO₂ 1 증가당 HCO₃⁻ 급성 0.15, 만성 0.35 (±2) · 호흡성 알칼리증: PCO₂ 1 감소당 HCO₃⁻ 급성 0.25, 만성 0.55 (±2). 고양이는 대사성 이상의 호흡 보상이 확립되지 않아 판정하지 않습니다.<br>
+                <b>한계</b> · 보상 공식과 델타 비는 사람·실험견 자료 기반입니다. 정맥 PCO₂는 동맥보다 높고 저관류 시 차이가 커집니다. XA⁻ 문헌 기준(±0.5)은 소수 정상군 자료라, 아래 −3·−5 단계는 임상 판단용입니다.<br>
+                <b>출처</b> · DiBartola, Fluid, Electrolyte and Acid-Base Disorders · Hopper K 등, JVECC 2014 (분할법) · RVC Radiometer ABL800 기준치 · 후지필름 동물 참고 기준 범위
+            </div>
+<script>
+(function(){
+  const DEF={
+    dog:{na:146.5,k:4.0,cl:117,alb:3.3,p:3.45,v:{hco3:23,pco2:40},a:{hco3:21,pco2:37}},
+    cat:{na:154,k:3.65,cl:123,alb:2.9,p:4.3,v:{hco3:22,pco2:40},a:{hco3:19,pco2:31}}
+  };
+  const PH={dog:{v:[7.366,7.453],a:[7.35,7.45]},cat:{v:[7.302,7.437],a:[7.31,7.44]}};
+  const st={sp:'dog',sa:'v',ch:'acute'};
+  const $=id=>document.getElementById(id);
+  const num=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:null;};
+  const f1=x=>(Math.round(x*10)/10).toFixed(1), f2=x=>(Math.round(x*100)/100).toFixed(2);
+  const sg=x=>(x>0?'+':'')+f1(x);
+  let NORM=JSON.parse(JSON.stringify(DEF));
+  try{const s=localStorage.getItem('bgaNorm');if(s){const o=JSON.parse(s);['dog','cat'].forEach(sp=>{if(o[sp])Object.assign(NORM[sp],o[sp]);});}}catch(e){}
+  function save(){try{localStorage.setItem('bgaNorm',JSON.stringify(NORM));}catch(e){}}
+  function n(){const s=NORM[st.sp];return{na:s.na,k:s.k,cl:s.cl,alb:s.alb,p:s.p,hco3:s[st.sa].hco3,pco2:s[st.sa].pco2};}
+  function fillNorm(){const x=n();$('bgN_na').value=x.na;$('bgN_k').value=x.k;$('bgN_cl').value=x.cl;$('bgN_hco3').value=x.hco3;$('bgN_pco2').value=x.pco2;$('bgN_alb').value=x.alb;$('bgN_p').value=x.p;
+    $('bgSetLbl').textContent=(st.sp==='dog'?'개':'고양이')+' · '+(st.sa==='v'?'정맥':'동맥');}
+  ['na','k','cl','alb','p'].forEach(k=>$('bgN_'+k).addEventListener('input',e=>{const v=parseFloat(e.target.value);if(isFinite(v)){NORM[st.sp][k]=v;save();bgCalc();}}));
+  ['hco3','pco2'].forEach(k=>$('bgN_'+k).addEventListener('input',e=>{const v=parseFloat(e.target.value);if(isFinite(v)){NORM[st.sp][st.sa][k]=v;save();bgCalc();}}));
+  window.bgResetNorm=function(){NORM[st.sp]=JSON.parse(JSON.stringify(DEF[st.sp]));save();fillNorm();bgCalc();};
+  window.bgSet=function(k,v){st[k]=v;
+    $('bgSpDog').classList.toggle('on',st.sp==='dog');$('bgSpCat').classList.toggle('on',st.sp==='cat');
+    $('bgSaV').classList.toggle('on',st.sa==='v');$('bgSaA').classList.toggle('on',st.sa==='a');
+    $('bgChA').classList.toggle('on',st.ch==='acute');$('bgChC').classList.toggle('on',st.ch==='chronic');
+    fillNorm();bgCalc();};
+  window.bgClear=function(){['bgPH','bgPCO2','bgBE','bgLac','bgNa','bgK','bgCl','bgWt','bgAlb','bgP'].forEach(i=>$(i).value='');bgCalc();};
+  ['bgPH','bgPCO2','bgBE','bgLac','bgNa','bgK','bgCl','bgWt','bgAlb','bgP'].forEach(i=>$(i).addEventListener('input',()=>bgCalc()));
+
+  const row=(a,b)=>`<div class="bg-row"><span>${a}</span><b>${b}</b></div>`;
+  const flag=(c,t)=>`<div class="bg-flag ${c}">${t}</div>`;
+
+  window.bgCalc=function(){
+    const out=$('bgOut');const N=n();const cat=st.sp==='cat',ven=st.sa==='v';
+    const ph=num('bgPH'),pco2=num('bgPCO2');
+    if(ph===null||pco2===null||ph<6.5||ph>8||pco2<=0){out.innerHTML=flag('b','pH와 PCO₂를 넣으면 해석을 시작합니다.');return;}
+    const hco3=0.0307*pco2*Math.pow(10,ph-6.095);
+    const beIn=num('bgBE');const be=beIn!==null?beIn:(hco3-24.8+16.2*(ph-7.40));
+    const lac=num('bgLac'),na=num('bgNa'),k=num('bgK'),cl=num('bgCl'),wt=num('bgWt'),alb=num('bgAlb'),p=num('bgP');
+    let h='';
+    // ---- 1. 기본 수치 ----
+    h+=`<div class="bg-card"><h4>1. 기본 수치</h4>`+row('실제 HCO₃⁻ (계산)',f1(hco3)+' mmol/L')+row('BEecf'+(beIn===null?' (계산)':''),sg(be)+' mmol/L')+row('정상 기준 HCO₃⁻ / PCO₂',`${N.hco3} / ${N.pco2}`)+`</div>`;
+    // ---- 2. 1차 이상과 보상 ----
+    const [lo,hi]=PH[st.sp][st.sa];const dP=ven?6:5;
+    const met=be<-2.5?'acid':be>2.5?'alk':'none';
+    const resp=pco2>N.pco2+dP?'acid':pco2<N.pco2-dP?'alk':'none';
+    let prim='',flags=[];
+    if(ph<lo){
+      if(met==='acid'&&resp==='acid'){prim='대사성 산증 + 호흡성 산증 (혼합)';flags.push(['r','<b>혼합 이상</b>: 대사성·호흡성 산증이 함께 있습니다. 환기 저하 원인(진정, 흉강 질환, 신경근 질환, 호흡 피로)을 확인하세요.']);}
+      else if(met==='acid')prim='대사성 산증';else if(resp==='acid')prim='호흡성 산증';else prim='산혈증 (원인 불명확 — 입력값 확인)';
+    }else if(ph>hi){
+      if(met==='alk'&&resp==='alk'){prim='대사성 알칼리증 + 호흡성 알칼리증 (혼합)';flags.push(['r','<b>혼합 이상</b>: 대사성·호흡성 알칼리증이 함께 있습니다.']);}
+      else if(met==='alk')prim='대사성 알칼리증';else if(resp==='alk')prim='호흡성 알칼리증';else prim='알칼리혈증 (원인 불명확 — 입력값 확인)';
+    }else{
+      if(met!=='none'&&resp!=='none'&&met!==resp){prim='pH 정상 + 대사·호흡 이상 동반';flags.push(['a','<b>혼합 이상 의심</b>: pH는 정상인데 BE와 PCO₂가 서로 반대 방향으로 비정상입니다. 보상만으로는 pH가 완전히 정상화되지 않는 것이 원칙입니다. 예외: 개의 만성 호흡성 알칼리증.']);}
+      else if(met!=='none')prim=(met==='acid'?'경도 대사성 산증':'경도 대사성 알칼리증')+' (pH 정상 범위)';
+      else if(resp!=='none')prim=(resp==='acid'?'경도 호흡성 산증':'경도 호흡성 알칼리증')+' (pH 정상 범위)';
+      else prim='정상 범위';
+    }
+    let comp='';
+    const single=['대사성 산증','대사성 알칼리증','호흡성 산증','호흡성 알칼리증'].includes(prim);
+    if(single){
+      const vt=ven?' <small>(정맥혈 기준 · 추정)</small>':'';
+      if(prim.startsWith('대사성')){
+        if(cat){comp=flag('b','고양이는 대사성 이상에 대한 호흡 보상이 확립되지 않아 <b>혼합 판정을 하지 않습니다.</b> (실험적 대사성 산증 고양이에서 환기 보상이 거의 없었음)');}
+        else{const d=hco3-N.hco3;const e=N.pco2+0.7*d;const lo2=e-3,hi2=e+3;
+          comp=row('예상 PCO₂'+vt,`${f1(lo2)} – ${f1(hi2)}`)+row('실측 PCO₂',f1(pco2));
+          if(pco2>hi2)flags.push(['r',`<b>호흡성 산증 동반 의심</b>: PCO₂가 예상보다 높습니다 → 환기 저하(진정·흉강·신경근 질환·피로) 확인.${ven?' 정맥혈이라 경계 부근이면 동맥혈로 확인하세요.':''}`]);
+          else if(pco2<lo2)flags.push(['r','<b>호흡성 알칼리증 동반 의심</b>: PCO₂가 예상보다 낮습니다 → 통증·저산소·패혈증·과환기 확인.']);
+          else flags.push(['g','호흡 보상이 예상 범위 안입니다 (단일 대사성 이상에 합당).']);}
+      }else{
+        const isAc=prim==='호흡성 산증';const chronic=st.ch==='chronic';const dp=pco2-N.pco2;
+        const c=isAc?(chronic?0.35:0.15):(chronic?0.55:0.25);const e=N.hco3+c*dp;const lo2=e-2,hi2=e+2;
+        comp=row(`예상 HCO₃⁻ (${chronic?'만성':'급성'})`+(cat?' <small>(개 공식 · 고양이 추정)</small>':''),`${f1(lo2)} – ${f1(hi2)}`)+row('실측 HCO₃⁻',f1(hco3));
+        if(hco3<lo2)flags.push(['r','<b>대사성 산증 동반 의심</b>: HCO₃⁻가 예상보다 낮습니다.']);
+        else if(hco3>hi2)flags.push(['r','<b>대사성 알칼리증 동반 의심</b>: HCO₃⁻가 예상보다 높습니다'+(chronic?'.':' (급성/만성 선택을 확인하세요).')]);
+        else flags.push(['g','대사 보상이 예상 범위 안입니다.']);
+        if(ven)flags.push(['a','정맥 PCO₂로 환기를 판단하고 있습니다. 동맥혈로 확인하는 것이 원칙입니다.']);
+      }
+    }
+    if(ven&&lac!==null&&lac>=4)flags.push(['a','젖산 ≥4: 저관류 가능성 — 정맥 PCO₂가 동맥보다 크게 높을 수 있어 <b>호흡 판정을 신뢰하기 어렵습니다.</b>']);
+    h+=`<div class="bg-card"><h4>2. 1차 이상과 보상</h4><div class="bg-big">${prim}</div>`+comp+`</div>`;
+    // ---- 3. AG, 델타 비, Cl ----
+    if(na!==null&&cl!==null){
+      const kk=k!==null?k:N.k;const ag=na+kk-cl-hco3;const agN=N.na+N.k-N.cl-N.hco3;
+      const agc=alb!==null?ag+4.2*(N.alb-alb):ag;
+      const clc=cl*N.na/na;const r=cl/na;const [rh,rl]=cat?[0.80,0.74]:[0.78,0.72];
+      let s=row('AG'+(k===null?' <small>(K 미입력 · 정상 K 사용)</small>':''),f1(ag))+(alb!==null?row('알부민 보정 AG',f1(agc)):'')+row('정상 AG <small>(정상 기준값으로 계산)</small>',f1(agN));
+      const dHC=N.hco3-hco3;
+      if(dHC>=3){const dAG=agc-agN;const dr=dAG/dHC;s+=row('ΔAG / ΔHCO₃⁻ (델타 비)',`${f1(dAG)} / ${f1(dHC)} = <span style="color:#0f766e">${f2(dr)}</span>`);
+        if(agc<=agN+2)flags.push(['b','<b>AG 정상 대사성 산증</b>(고Cl성): 설사, 신세뇨관 산증, 생리식염수 과다, 희석성 산증 등을 확인하세요.']);
+        else if(dr<1)flags.push(['a','델타 비 <1: <b>AG 증가 산증 + 고Cl성(정상 AG) 산증</b> 동반 가능.']);
+        else if(dr>2)flags.push(['a','델타 비 >2: <b>AG 증가 산증 + 대사성 알칼리증</b> 동반 가능(구토, 이뇨제, 저알부민혈증).']);
+        else flags.push(['g','델타 비 1–2: AG 증가 산증 단독에 합당.']);}
+      else s+=row('델타 비','HCO₃⁻ 감소가 작아 계산하지 않음');
+      if(alb===null&&agc>agN+2)flags.push(['b','알부민을 넣으면 AG를 보정합니다. 저알부민이면 실제 AG는 더 높습니다.']);
+      s+=row('보정 Cl',f1(clc)+` <small>(정상 ${N.cl})</small>`)+row('Cl:Na 비',f2(r)+` <small>(고Cl &gt;${rh} · 저Cl &lt;${rl})</small>`);
+      h+=`<div class="bg-card"><h4>3. 음이온 차(AG)와 Cl</h4>${s}</div>`;
+      // ---- 4. BE 분할 ----
+      const fw=(cat?0.22:0.25)*(na-N.na), ce=N.cl-clc;
+      const parts=[['자유수(Na)',fw],['Cl',ce]];
+      if(alb!==null)parts.push(['알부민'+(cat?' <small>추정</small>':''),3.7*(N.alb-alb)]);
+      if(p!==null)parts.push(['인',0.58*(N.p-p)]);
+      if(lac!==null)parts.push(['젖산',-lac]);
+      const sum=parts.reduce((a,b)=>a+b[1],0);const xa=be-sum;parts.push(['미측정 음이온 XA⁻',xa]);
+      const mx=Math.max(10,...parts.map(x=>Math.abs(x[1])));
+      let bars=parts.map(([l,v])=>{const w=Math.min(50,Math.abs(v)/mx*50);const col=v<0?'#ef4444':'#3b82f6';const left=v<0?50-w:50;
+        return `<div class="bg-bar"><span>${l}</span><div class="bg-track"><i style="left:${left}%;width:${w}%;background:${col}"></i></div><b style="text-align:right">${sg(v)}</b></div>`;}).join('');
+      const acid=parts.filter(x=>x[1]<0).reduce((a,b)=>a+b[1],0),alk=parts.filter(x=>x[1]>0).reduce((a,b)=>a+b[1],0);
+      let miss=[];if(alb===null)miss.push('알부민');if(p===null)miss.push('인');if(lac===null)miss.push('젖산');
+      h+=`<div class="bg-card"><h4>4. BE 분할 (반정량 Stewart)</h4><div class="bg-note" style="margin-bottom:4px"><span style="color:#ef4444">■</span> 산증 방향 · <span style="color:#3b82f6">■</span> 알칼리증 방향</div>${bars}`+row('산증 요인 합 / 알칼리증 요인 합',`${sg(acid)} / ${sg(alk)}`)+row('BEecf',sg(be))+(miss.length?`<div class="bg-note">${miss.join('·')} 미입력 → 그 효과가 XA⁻에 섞여 있습니다.</div>`:'')+`</div>`;
+      if(xa<-5)flags.push(['r',`<b>XA⁻ ${sg(xa)}: 미측정 음이온 산증</b> → 케톤(BHB), 요독(BUN·크레아티닌), 중독(에틸렌글리콜·살리실산) 확인.`]);
+      else if(xa<-3)flags.push(['a',`XA⁻ ${sg(xa)}: 미측정 음이온 증가 의심 — 추세로 재확인.`]);
+      else if(xa>5)flags.push(['a',`XA⁻ ${sg(xa)}: 측정 오차·채혈 시간 차이·장비 간 기준 불일치를 먼저 확인하세요.`]);
+      const bigA=parts.filter(x=>x[1]<=-3).map(x=>x[0].replace(/ <small>.*<\/small>/,'')),bigB=parts.filter(x=>x[1]>=3).map(x=>x[0].replace(/ <small>.*<\/small>/,''));
+      if(bigA.length&&bigB.length)flags.push(['a',`<b>상쇄된 대사성 혼합 이상</b>: 산증 요인(${bigA.join(', ')})과 알칼리증 요인(${bigB.join(', ')})이 함께 있어 BE가 실제보다 덜 비정상으로 보입니다.`]);
+    }else{
+      h+=`<div class="bg-card"><h4>3·4. AG·BE 분할</h4><div class="bg-note">Na와 Cl을 넣으면 AG, 델타 비, BE 분할을 계산합니다.</div></div>`;
+    }
+    // ---- 5. 중탄산 결손 ----
+    if(be<-5){
+      let s='';
+      if(wt!==null&&wt>0){const def=0.3*wt*(-be);s=row('중탄산 결손 (0.3 × 체중 × −BE)',f1(def)+' mEq')+row('8.4% NaHCO₃ (1 mEq/ml)',f1(def)+' ml')+row('권장 초회량 (1/3–1/2)',`${f1(def/3)} – ${f1(def/2)} ml, 20–30분 이상`);}
+      else s=`<div class="bg-note">체중을 넣으면 계산합니다.</div>`;
+      const ind=ph<7.1||hco3<12;
+      h+=`<div class="bg-card"><h4>5. 중탄산 결손</h4>${s}`+flag(ind?'a':'b',ind?'pH &lt;7.1 또는 HCO₃⁻ &lt;12: 투여를 고려할 수 있는 범위입니다. <b>환기가 확보된 경우에만</b>, 원인 교정과 함께 쓰고 재측정하세요. 저칼륨·이온화 칼슘 저하·고나트륨에 주의.':'<b>투여 기준에 해당하지 않습니다</b> (pH ≥7.1, HCO₃⁻ ≥12). 원인 교정이 우선입니다.')+`</div>`;
+    }
+    h+=`<div class="bg-card"><h4>판정 요약</h4>${flags.length?flags.map(x=>flag(x[0],x[1])).join(''):flag('g','특이 경고 없음')}</div>`;
+    out.innerHTML=h;
+  };
+  fillNorm();bgCalc();
 })();
 </script>
         </div>
